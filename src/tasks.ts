@@ -3,109 +3,203 @@ import fs from 'node:fs'
 import { ensure, git, read, save, safe, home, hash, taskStore } from './core.ts'
 import { settings } from './options.ts'
 
-const transitions: Record<string,string[]> = {
-  BACKLOG:['READY'], READY:['ACTIVE','BLOCKED'], ACTIVE:['WAITING','BLOCKED','VERIFYING'],
-  WAITING:['ACTIVE','BLOCKED'], BLOCKED:['READY'], VERIFYING:['COMPLETE','REWORK','BLOCKED'],
-  REWORK:['ACTIVE','BLOCKED'], COMPLETE:['REWORK'], CANCELLED:[]
+const transitions: Record<string, string[]> = {
+	BACKLOG: ['READY'],
+	READY: ['ACTIVE', 'BLOCKED'],
+	ACTIVE: ['WAITING', 'BLOCKED', 'VERIFYING'],
+	WAITING: ['ACTIVE', 'BLOCKED'],
+	BLOCKED: ['READY'],
+	VERIFYING: ['COMPLETE', 'REWORK', 'BLOCKED'],
+	REWORK: ['ACTIVE', 'BLOCKED'],
+	COMPLETE: ['REWORK'],
+	CANCELLED: []
 }
-export const checks = ['criteria','implementation','tests','build','lintTypes','review','defects','behavior','docs','scope','deviations','backlog','risks']
-const risks = ['low','standard','high','critical']
-export function verify(data: any, revision:string, risk:string) {
-  ensure(data?.event === 'DELIVERY' && data.revision === revision && data.risk === risk,'Missing delivery or stale revision/risk')
-  const required = [...checks]
-  if (risk !== 'low') required.push('independent')
-  if (['high','critical'].includes(risk)) required.push('specialist','integration','recovery')
-  if (risk === 'critical') required.push('approval')
-  for(const k of required) {
-    const entry = data.checks?.[k]
-    const allowSkip = ['build','lintTypes','docs','behavior'].includes(k) || (risk === 'low' && k === 'review')
-    ensure((entry?.status === 'pass' || (allowSkip && entry?.status === 'na')) && typeof entry.detail === 'string' && entry.detail.trim(),'Missing evidence for ' + k)
-  }
-  if (risk !== 'low') ensure(data.reviewed === revision,'Review is stale')
-  return true
+export const checks = [
+	'criteria',
+	'implementation',
+	'tests',
+	'build',
+	'lintTypes',
+	'review',
+	'defects',
+	'behavior',
+	'docs',
+	'scope',
+	'deviations',
+	'backlog',
+	'risks'
+]
+const risks = ['low', 'standard', 'high', 'critical']
+export function verify(data: any, revision: string, risk: string) {
+	ensure(
+		data?.event === 'DELIVERY' && data.revision === revision && data.risk === risk,
+		'Missing delivery or stale revision/risk'
+	)
+	const required = [...checks]
+	if (risk !== 'low') required.push('independent')
+	if (['high', 'critical'].includes(risk)) required.push('specialist', 'integration', 'recovery')
+	if (risk === 'critical') required.push('approval')
+	for (const k of required) {
+		const entry = data.checks?.[k]
+		const allowSkip =
+			['build', 'lintTypes', 'docs', 'behavior'].includes(k) || (risk === 'low' && k === 'review')
+		ensure(
+			(entry?.status === 'pass' || (allowSkip && entry?.status === 'na')) &&
+				typeof entry.detail === 'string' &&
+				entry.detail.trim(),
+			'Missing evidence for ' + k
+		)
+	}
+	if (risk !== 'low') ensure(data.reviewed === revision, 'Review is stale')
+	return true
 }
 function repo() {
-  const root = git('rev-parse','--show-toplevel')
-  ensure(git('rev-parse','--show-prefix') === '' && git('rev-parse','--is-inside-work-tree')==='true','Run at repository root')
-  return root
+	const root = git('rev-parse', '--show-toplevel')
+	ensure(
+		git('rev-parse', '--show-prefix') === '' && git('rev-parse', '--is-inside-work-tree') === 'true',
+		'Run at repository root'
+	)
+	return root
 }
-function lock<T>(file:string, fn:()=>T) {
-  save(file+'.lock',String(process.pid))
-  try {return fn()} finally {fs.unlinkSync(file+'.lock')}
+function lock<T>(file: string, fn: () => T) {
+	save(file + '.lock', String(process.pid))
+	try {
+		return fn()
+	} finally {
+		fs.unlinkSync(file + '.lock')
+	}
 }
-export function task(id:string,state:string,note:string,risk='standard',...deps:string[]) {
-  repo()
-  ensure(/^[A-Z][A-Z0-9-]{0,39}$/.test(id) && note?.trim() && Object.hasOwn(transitions,state),'Use ID STATE NOTE [RISK] [DEPENDENCIES...]')
-  const file = taskStore()
-  const mirror='.ai/tasks.json'
-  safe(mirror)
-  safe(file)
-  return lock(file,()=>{
-    const db = fs.existsSync(file) ? JSON.parse(read(file)) : fs.existsSync(mirror)?JSON.parse(read(mirror)):{}
-    if(fs.existsSync(mirror)){
-      const previous=JSON.parse(read(mirror))
-      for(const [key,local] of Object.entries<any>(previous)){
-        ensure(db[key] && JSON.stringify(local.history)===JSON.stringify(db[key].history.slice(0,local.history.length)),'Conflicting task history. Reconcile the local backlog first.')
-      }
-    }
-    const old = db[id]
-    ensure(old ? transitions[old.state].includes(state) || (state==='CANCELLED' && !['COMPLETE','CANCELLED'].includes(old.state)) : state==='BACKLOG','Invalid transition')
-    const item = old || {risk,deps,history:[]}
-    ensure(risks.includes(item.risk),'Invalid risk')
-    ensure(item.deps.every((d:string)=>db[d]),'Unknown dependency')
-    if(['READY','ACTIVE','COMPLETE'].includes(state)) ensure(item.deps.every((d:string)=>db[d].state==='COMPLETE'),'Dependency incomplete')
-    if(state==='COMPLETE') {
-      ensure(!git('status','--porcelain'),'Commit changes before recording completion')
-      const evidence = '.ai/evidence/'+id+'.json'
-      safe(evidence)
-      const data = JSON.parse(read(evidence))
-      ensure(data.id === id,'Wrong delivery ID')
-      const revision=git('rev-parse','HEAD')
-      verify(data,revision,item.risk)
-      if(settings().options.review==='always'){
-        ensure(data.reviewed===revision && data.checks.review.status==='pass' &&
-          data.checks.independent?.status==='pass' && data.checks.independent.detail?.trim(),
-          'Independent review required by project settings')
-      }
-      item.delivery={revision,digest:hash(read(evidence))}
-    }
-    item.state=state
-    item.history.push({state,note,at:new Date().toISOString(),delivery:state==='COMPLETE'?item.delivery:undefined})
-    if(state==='REWORK') delete item.delivery
-    db[id]=item
-    save(file,JSON.stringify(db,null,2)+'\n',true)
-    // Keep only this checkout's updated entry in its existing local project record.
-    const local=fs.existsSync(mirror)?JSON.parse(read(mirror)):{}
-    local[id]=item
-    save(mirror,JSON.stringify(local,null,2)+'\n',true)
-    return item
-  })
+export function task(id: string, state: string, note: string, risk = 'standard', ...deps: string[]) {
+	repo()
+	ensure(
+		/^[A-Z][A-Z0-9-]{0,39}$/.test(id) && note?.trim() && Object.hasOwn(transitions, state),
+		'Use ID STATE NOTE [RISK] [DEPENDENCIES...]'
+	)
+	const file = taskStore()
+	const mirror = '.ai/tasks.json'
+	safe(mirror)
+	safe(file)
+	return lock(file, () => {
+		const db = fs.existsSync(file)
+			? JSON.parse(read(file))
+			: fs.existsSync(mirror)
+				? JSON.parse(read(mirror))
+				: {}
+		if (fs.existsSync(mirror)) {
+			const previous = JSON.parse(read(mirror))
+			for (const [key, local] of Object.entries<any>(previous)) {
+				ensure(
+					db[key] &&
+						JSON.stringify(local.history) ===
+							JSON.stringify(db[key].history.slice(0, local.history.length)),
+					'Conflicting task history. Reconcile the local backlog first.'
+				)
+			}
+		}
+		const old = db[id]
+		ensure(
+			old
+				? transitions[old.state].includes(state) ||
+						(state === 'CANCELLED' && !['COMPLETE', 'CANCELLED'].includes(old.state))
+				: state === 'BACKLOG',
+			'Invalid transition'
+		)
+		const item = old || { risk, deps, history: [] }
+		ensure(risks.includes(item.risk), 'Invalid risk')
+		ensure(
+			item.deps.every((d: string) => db[d]),
+			'Unknown dependency'
+		)
+		if (['READY', 'ACTIVE', 'COMPLETE'].includes(state))
+			ensure(
+				item.deps.every((d: string) => db[d].state === 'COMPLETE'),
+				'Dependency incomplete'
+			)
+		if (state === 'COMPLETE') {
+			ensure(!git('status', '--porcelain'), 'Commit changes before recording completion')
+			const evidence = '.ai/evidence/' + id + '.json'
+			safe(evidence)
+			const data = JSON.parse(read(evidence))
+			ensure(data.id === id, 'Wrong delivery ID')
+			const revision = git('rev-parse', 'HEAD')
+			verify(data, revision, item.risk)
+			if (settings().options.review === 'always') {
+				ensure(
+					data.reviewed === revision &&
+						data.checks.review.status === 'pass' &&
+						data.checks.independent?.status === 'pass' &&
+						data.checks.independent.detail?.trim(),
+					'Independent review required by project settings'
+				)
+			}
+			item.delivery = { revision, digest: hash(read(evidence)) }
+		}
+		item.state = state
+		item.history.push({
+			state,
+			note,
+			at: new Date().toISOString(),
+			delivery: state === 'COMPLETE' ? item.delivery : undefined
+		})
+		if (state === 'REWORK') delete item.delivery
+		db[id] = item
+		save(file, JSON.stringify(db, null, 2) + '\n', true)
+		// Keep only this checkout's updated entry in its existing local project record.
+		const local = fs.existsSync(mirror) ? JSON.parse(read(mirror)) : {}
+		local[id] = item
+		save(mirror, JSON.stringify(local, null, 2) + '\n', true)
+		return item
+	})
 }
-export function preflight(target='HEAD') {
-  repo()
-  ensure(/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(target),'Invalid target')
-  const branch = git('branch','--show-current')
-  ensure(branch,'Detached HEAD')
-  const head = git('rev-parse','HEAD')
-  const base = git('rev-parse','--verify',target+'^{commit}')
-  const dirty = !!git('status','--porcelain')
-  const worktrees = git('worktree','list','--porcelain').split('\n').filter(x=>x.startsWith('branch '))
-  const [ahead,behind] = git('rev-list','--left-right','--count','HEAD...'+target).split(/\s+/).map(Number)
-  return {branch,head,target,base,ahead,behind,dirty,worktrees,runtime:process.version,
-    checks:['Confirm workspace ownership and external changes','Check remote freshness, runtime, hooks, environment and lockfiles','Run project baseline in isolation before editing']}
+export function preflight(target = 'HEAD') {
+	repo()
+	ensure(/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(target), 'Invalid target')
+	const branch = git('branch', '--show-current')
+	ensure(branch, 'Detached HEAD')
+	const head = git('rev-parse', 'HEAD')
+	const base = git('rev-parse', '--verify', target + '^{commit}')
+	const dirty = !!git('status', '--porcelain')
+	const worktrees = git('worktree', 'list', '--porcelain')
+		.split('\n')
+		.filter((x) => x.startsWith('branch '))
+	const [ahead, behind] = git('rev-list', '--left-right', '--count', 'HEAD...' + target)
+		.split(/\s+/)
+		.map(Number)
+	return {
+		branch,
+		head,
+		target,
+		base,
+		ahead,
+		behind,
+		dirty,
+		worktrees,
+		runtime: process.version,
+		checks: [
+			'Confirm workspace ownership and external changes',
+			'Check remote freshness, runtime, hooks, environment and lockfiles',
+			'Run project baseline in isolation before editing'
+		]
+	}
 }
-export function budget(kind:string,scope:string,risk:string,reason='') {
-  repo()
-  ensure(['local','cross','specialist'].includes(kind) && scope && risks.includes(risk),'Provide review kind, branch or change ID, risk and optional follow-up reason')
-  const key=hash(JSON.stringify([fs.realpathSync(git('rev-parse','--git-common-dir')),kind,scope]))
-  const file=path.join(home,'reviews',key+'.json')
-  safe(file)
-  return lock(file,()=>{
-    const entries = fs.existsSync(file)?JSON.parse(read(file)):[]
-    const max = ['high','critical'].includes(risk)?3:2
-    ensure(entries.length<max && (!entries.length || reason.trim()),'Review cap reached or justification missing')
-    entries.push({reason,risk,revision:git('rev-parse','HEAD'),at:new Date().toISOString()})
-    save(file,JSON.stringify(entries),true)
-    return {used:entries.length,max}
-  })
+export function budget(kind: string, scope: string, risk: string, reason = '') {
+	repo()
+	ensure(
+		['local', 'cross', 'specialist'].includes(kind) && scope && risks.includes(risk),
+		'Provide review kind, branch or change ID, risk and optional follow-up reason'
+	)
+	const key = hash(JSON.stringify([fs.realpathSync(git('rev-parse', '--git-common-dir')), kind, scope]))
+	const file = path.join(home, 'reviews', key + '.json')
+	safe(file)
+	return lock(file, () => {
+		const entries = fs.existsSync(file) ? JSON.parse(read(file)) : []
+		const max = ['high', 'critical'].includes(risk) ? 3 : 2
+		ensure(
+			entries.length < max && (!entries.length || reason.trim()),
+			'Review cap reached or justification missing'
+		)
+		entries.push({ reason, risk, revision: git('rev-parse', 'HEAD'), at: new Date().toISOString() })
+		save(file, JSON.stringify(entries), true)
+		return { used: entries.length, max }
+	})
 }
