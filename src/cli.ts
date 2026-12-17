@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { initNotebook } from './sync.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -12,9 +13,31 @@ async function main([cmd = 'help', ...args]: string[]) {
 		return (
 			'SWEKit ' +
 			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nvalidate | profile | config | ' +
+			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
 			Object.keys(tools).join(' | ')
 		)
+	if (cmd === 'knowledge') {
+		const usage = 'swekit knowledge init [PATH] [--apply]'
+		ensure(args.shift() === 'init' && args.length <= 2, usage)
+		if (args.length) {
+			ensure(!args[0].startsWith('--') && (args.length === 1 || args[1] === '--apply'), usage)
+			return initNotebook(args[0], args[1] === '--apply')
+		}
+		const intro = 'Create a private GitHub repository with a README on main. Clone it via HTTPS outside your projects.\n' +
+			'Bind both folders as personal in profiles.yaml. Sign in with gh auth login.\n' + usage
+		if (!process.stdin.isTTY) return intro
+		console.log(intro)
+		const ui = createInterface({ input: process.stdin, output: process.stdout })
+		try {
+			const folder = (await ui.question('Local notebook clone (blank to cancel): ')).trim()
+			if (!folder) return 'Cancelled'
+			console.log(initNotebook(folder))
+			if ((await ui.question('Type connect to check privacy and save locally: ')) !== 'connect') return 'Cancelled'
+			return initNotebook(folder, true)
+		} finally {
+			ui.close()
+		}
+	}
 	if (cmd === 'profile') return profile()
 	if (cmd === 'config') return settings(args[0])
 	if (cmd === 'validate') {

@@ -1,6 +1,6 @@
 # Operating model
 
-Read the root README for supported commands. This design separates guidance from enforcement. A host supplies model choice, delegated workers, browser access, permissions, scheduling, CI and communications. CLI records describe evidence supplied by the operator. They cannot prove that an independent review actually happened.
+Read the [CLI guide](cli.md) for supported commands. This design separates guidance from enforcement. A host supplies model choice, delegated workers, browser access, permissions, scheduling, CI and communications. CLI records describe evidence supplied by the operator. They cannot prove that an independent review actually happened.
 
 ## Installation boundaries
 

@@ -1,5 +1,10 @@
 # Change history
 
+## Unreleased
+
+- Added optional guided setup for a private knowledge repository and a preview mode.
+- Split the illustrated guide into focused pages and retained a complete single-page edition.
+
 ## 1.0.0
 
 - Added isolated native skill discovery checks for three CLIs and a local verification report.

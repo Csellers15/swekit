@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import fs from 'node:fs'
 import { ensure, git, hash, home, profile, read, safe, save, version, locked } from './core.ts'
@@ -72,22 +73,7 @@ export function withNotebook<T>(action: string, callback: (folder: string, revis
 	return locked(file, () => {
 		const [folder, expected] = read(file).trim().split(/\r?\n/)
 		ensure(path.isAbsolute(folder), 'Expected absolute notebook path')
-		safe(folder)
-		ensure(profile(folder) === 'personal', 'Notebook must also have a personal binding')
-		const g = (...args: string[]) => git('-C', folder, ...args)
-		ensure(
-			g('rev-parse', '--show-prefix') === '' && g('rev-parse', '--is-inside-work-tree') === 'true',
-			'Wrong notebook root'
-		)
-		ensure(
-			/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\.git$/.test(expected) &&
-				g('remote', 'get-url', 'origin') === expected,
-			'Unexpected notebook remote'
-		)
-		ensure(
-			g('branch', '--show-current') === 'main' && !g('status', '--porcelain'),
-			'Preserving notebook changes'
-		)
+		const g = checkNotebook(folder, expected)
 		if (action === 'sync') {
 			g(
 				'fetch',
@@ -125,4 +111,71 @@ export function handoff(id: string) {
 		].join('\n')
 	)
 	return file
+}
+
+function checkNotebook(folder: string, expected: string) {
+	safe(folder)
+	ensure(profile(folder) === 'personal', 'Notebook must also have a personal binding')
+	const g = (...args: string[]) => git('-C', folder, ...args)
+	ensure(
+		g('rev-parse', '--show-prefix') === '' && g('rev-parse', '--is-inside-work-tree') === 'true',
+		'Wrong notebook root'
+	)
+	ensure(
+		/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\.git$/.test(expected) &&
+			g('remote', 'get-url', 'origin') === expected,
+		'Unexpected notebook remote'
+	)
+	ensure(
+		g('branch', '--show-current') === 'main' && !g('status', '--porcelain'),
+		'Preserving notebook changes'
+	)
+	return g
+}
+
+function githubVisibility(repo: string) {
+	try {
+		return execFileSync('gh', ['api', '--hostname', 'github.com', 'repos/' + repo, '--jq', '.visibility'], {
+			encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'],
+			env: { ...process.env, GH_PROMPT_DISABLED: '1' }
+		}).trim()
+	} catch {
+		throw Error('Cannot verify visibility. Check GitHub CLI, gh auth status and repository access.')
+	}
+}
+
+export function initNotebook(input: string, apply = false, visibility = githubVisibility) {
+	ensure(input.trim() && !/[\r\n]/.test(input), 'Supply one notebook directory')
+	const folder = path.resolve(input)
+	const file = path.join(home, 'notebook.txt')
+	function inspect() {
+		ensure(profile() === 'personal', 'Run from a personal workspace. Check swekit profile.')
+		safe(file)
+		safe(folder)
+		ensure(!fs.existsSync(file), 'Notebook already configured. Existing settings preserved.')
+		ensure(fs.existsSync(folder) && profile(folder) === 'personal', 'Choose an existing personal clone')
+		for (let parent = path.dirname(folder); ; parent = path.dirname(parent)) {
+			ensure(!fs.existsSync(path.join(parent, '.git')) && !fs.existsSync(path.join(parent, '.ai', 'project.yaml')),
+				'Keep the notebook outside other projects')
+			if (parent === path.dirname(parent)) break
+		}
+		const rel = path.relative(folder, home)
+		ensure(path.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + path.sep),
+			'Keep SWEKIT_HOME outside the notebook')
+		const origin = git('-C', folder, 'remote', 'get-url', '--all', 'origin')
+		const g = checkNotebook(folder, origin)
+		ensure(g('remote', 'get-url', '--push', '--all', 'origin') === origin, 'Unexpected push remote')
+		g('rev-parse', '--verify', 'HEAD^{commit}')
+		return origin
+	}
+	const origin = inspect()
+	const repo = origin.slice('https://github.com/'.length, -4)
+	ensure(!repo.endsWith('/.') && !repo.endsWith('/..'), 'Invalid repository name')
+	if (!apply) return 'Preview only. Verify ' + repo + ' with GitHub CLI and save ' + file + ' using --apply.'
+	ensure(visibility(repo) === 'private', 'Only a private GitHub repository can be connected.')
+	return locked(file, () => {
+		ensure(inspect() === origin, 'Origin changed during setup')
+		save(file, folder + '\n' + origin + '\n')
+		return 'Notebook connected. Run swekit notebook to check the revision.'
+	})
 }
