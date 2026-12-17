@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+import fs from 'node:fs'
+import path from 'node:path'
+import { createInterface } from 'node:readline/promises'
+import { settings } from './options.ts'
+import { adapters, managed, render, target } from './install.ts'
+import { ensure, profile, config, version } from './core.ts'
+import { tools } from './tools.ts'
+
+async function main([cmd = 'help', ...args]: string[]) {
+  if (cmd === 'help') return 'SWEKit ' + version + '\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nvalidate | profile | config | ' + Object.keys(tools).join(' | ')
+  if (cmd === 'profile') return profile()
+  if (cmd === 'config') return settings(args[0])
+  if (cmd === 'validate') {
+    for (const host of Object.keys(adapters)) render(host)
+    if (fs.existsSync('.ai/project.yaml')) config('.ai/project.yaml','project')
+    tools['skill-validator']?.()
+    return 'Validated adapters, instruction budgets and available project metadata'
+  }
+  if (Object.hasOwn(tools,cmd)) return tools[cmd](...args)
+  ensure(['preview','setup','doctor','remove','rollback'].includes(cmd),'Unknown command. Run help.')
+  const interactive = cmd === 'setup' && !args.includes('--apply') && process.stdin.isTTY
+  const ui = interactive ? createInterface({input:process.stdin,output:process.stdout}) : null
+  try {
+    let host = args[0]?.startsWith('--') ? undefined : args.shift()
+    if (!host && ui) {
+      console.log('Existing directories:',Object.keys(adapters).filter(h=>fs.existsSync(path.dirname(target(h)))))
+      host = (await ui.question('Adapter (codex, claude, gemini, generic) [codex] ')).trim()
+    }
+    host ||= 'codex'
+    let dir: string | undefined
+    let apply = false
+    while (args.length) {
+      const flag = args.shift()
+      if (flag === '--apply') apply = true
+      else if (flag === '--dir') {
+        dir = args.shift()
+        ensure(dir && !dir.startsWith('--'), 'Missing directory')
+      } else throw Error('Unknown option ' + flag)
+    }
+    if (cmd === 'preview') return render(host)
+    if (cmd === 'doctor') return managed(cmd,host,dir)
+    if (!apply && ui) {
+      console.log(render(host),target(host,dir))
+      apply = await ui.question('Type install to activate: ') === 'install'
+    }
+    if (!apply) return 'Preview only. No changes to ' + target(host,dir)
+    return managed(cmd,host,dir)
+  } finally { ui?.close() }
+}
+try {
+  const result = await main(process.argv.slice(2))
+  if (result && typeof result === 'object' && 'passed' in result && !result.passed) process.exitCode=1
+  console.log(typeof result === 'string' ? result : JSON.stringify(result,null,2))
+} catch (e) {
+  console.error(e instanceof Error ? e.message : 'Command failed')
+  process.exitCode = 1
+}

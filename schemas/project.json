@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "ownership",
+    "maturity",
+    "visibility"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "ownership": {
+      "enum": [
+        "personal",
+        "shared",
+        "work",
+        "client"
+      ]
+    },
+    "maturity": {
+      "enum": [
+        "experiment",
+        "prototype",
+        "personal",
+        "production",
+        "critical"
+      ]
+    },
+    "visibility": {
+      "enum": [
+        "public",
+        "private"
+      ]
+    }
+  }
+}

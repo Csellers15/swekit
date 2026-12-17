@@ -1,0 +1,11 @@
+id: UI-1
+owner: ui-worker
+role: developer
+objective: Display an empty result state when no rows match
+criteria:
+  - Empty search results show a clear message
+  - Clearing the filter restores all rows
+target: main
+risk: standard
+paths: [src/ui, tests/ui]
+dependencies: []

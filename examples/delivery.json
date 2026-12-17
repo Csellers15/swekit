@@ -1,0 +1,65 @@
+{
+  "event": "DELIVERY",
+  "id": "DEMO-1",
+  "risk": "standard",
+  "reviewed": "<reviewed commit>",
+  "revision": "<final commit>",
+  "checks": {
+    "criteria": {
+      "status": "pending",
+      "detail": ""
+    },
+    "implementation": {
+      "status": "pending",
+      "detail": ""
+    },
+    "tests": {
+      "status": "pending",
+      "detail": ""
+    },
+    "build": {
+      "status": "pending",
+      "detail": ""
+    },
+    "lintTypes": {
+      "status": "pending",
+      "detail": ""
+    },
+    "review": {
+      "status": "pending",
+      "detail": ""
+    },
+    "defects": {
+      "status": "pending",
+      "detail": ""
+    },
+    "behavior": {
+      "status": "pending",
+      "detail": ""
+    },
+    "docs": {
+      "status": "pending",
+      "detail": ""
+    },
+    "scope": {
+      "status": "pending",
+      "detail": ""
+    },
+    "deviations": {
+      "status": "pending",
+      "detail": ""
+    },
+    "backlog": {
+      "status": "pending",
+      "detail": ""
+    },
+    "risks": {
+      "status": "pending",
+      "detail": ""
+    },
+    "independent": {
+      "status": "pending",
+      "detail": ""
+    }
+  }
+}

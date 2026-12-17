@@ -1,0 +1,3 @@
+# Use real absolute paths on this machine. Keep this file outside project history.
+'/example/projects/personal': personal
+'/example/projects/work': work

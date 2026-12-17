@@ -1,43 +1,64 @@
-# codex-config
+# SWEKit
 
-Portable working agreements for solo software development. The rules are a draft. Cloning this repository changes no settings.
+Portable software engineering workflows for solo developers using AI assistants. SWEKit turns Markdown rules into host instructions and supplies a local CLI for verification, task history, knowledge boundaries and experiments.
 
-## Edit the draft
+**1.0.0-rc.1 · MIT · Node 24+ · Git**
+This release candidate has no automatic installer. [Read the generated Codex preview](docs/codex-preview.md) before choosing a destination.
 
-| File | Purpose |
-| --- | --- |
-| [Working agreements](rules/general.md) | How to collaborate across projects |
-| [Development](rules/development.md) | How much planning and testing a change needs |
-| [Review](rules/review.md) | When to take a second look and what counts as done |
-| [Experiments](rules/experiments.md) | How to compare measurable alternatives |
-
-Keep personal information, credentials, company material and project-specific decisions out of this public repository. Put project conventions in that project's own AGENTS.md.
-
-## Use on another machine
-
-With Git and Node.js 18 or newer, run these commands in a terminal on Windows, macOS or Linux.
+## Try it without changing any host
 
 ```sh
-git clone https://github.com/Csellers15/codex-config.git
-cd codex-config
-node setup.mjs
+git clone https://github.com/Csellers15/swekit.git
+cd swekit
+npm ci --ignore-scripts
+npm run verify
+node src/cli.ts preview codex
+node src/cli.ts skills
+node src/cli.ts skill debug
 ```
 
-The default command prints a preview. Read it first. To activate these rules for your local user, run `node setup.mjs --install`, then start a new Codex session. Ask it to summarize the active guidance in a project.
+No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cli.ts` from a target project, or optionally run `npm link --ignore-scripts` in the trusted clone to register the local `swekit` command.
 
-The installer combines the four files into AGENTS.md under CODEX_HOME (default ~/.codex). It refuses to replace an existing unmanaged file or local edits. If you already have instructions, reconcile them manually and keep a private backup. An existing AGENTS.override.md can take precedence.
+## Choose an adapter
 
-## Update or remove
+| Argument | Managed file by default | What is verified |
+| --- | --- | --- |
+| codex | ~/.codex/AGENTS.md | File lifecycle and CLI skill discovery |
+| claude | ~/.claude/CLAUDE.md | Generated file and isolated lifecycle |
+| gemini | ~/.gemini/GEMINI.md | Generated file and isolated lifecycle |
+| generic | ~/.swekit/INSTRUCTIONS.md | Markdown for manual use |
 
-After publishing changes, run `git pull --ff-only` on each other machine, review the changes and preview again. Run `node setup.mjs --install` to refresh the installed copy. Sync is manual. To remove this installation, run `node setup.mjs --remove`. This only removes an unchanged managed file.
+Actual host behavior requires a fresh session and host permissions. Test in a separate directory on mixed-use machines. Global instructions may apply to every project. Personal notes are never embedded.
 
-Run `node --test` to check the installer in temporary directories.
+```sh
+node src/cli.ts setup codex --dir ./dist/demo --apply
+node src/cli.ts doctor codex --dir ./dist/demo
+node src/cli.ts remove codex --dir ./dist/demo --apply
+```
 
-## Design references
+Run `node src/cli.ts setup` for interactive setup after approval. Unattended installation requires `setup codex --apply`. Use `rollback codex --apply` to restore the previous managed snapshot or `remove codex --apply` to remove unchanged managed instructions. An existing unmanaged file, including an earlier prototype, requires manual reconciliation. Edited files and linked paths are protected. State lives in SWEKIT_HOME or ~/.swekit. Keep backups private.
 
-- [Superpowers](https://github.com/obra/superpowers) influenced the debugging sequence.
-- [Agent Skills](https://github.com/addyosmani/agent-skills) inspired explicit quality checks.
-- [Autoresearch](https://github.com/karpathy/autoresearch) inspired time-limited experiments.
-- [CrewAI](https://github.com/crewaiinc/crewai) informed the separation of planning, implementation and review. One session can do all three.
+## Work from a project
 
-These are references only. No external agent framework is required.
+| Goal | Command after linking |
+| --- | --- |
+| Inspect the workspace without mutation | `swekit preflight main` |
+| Explain profile and option origins | `swekit config` |
+| Read a focused playbook | `swekit skill review` |
+| Start a project record | `swekit init cli` |
+| Get a reusable artifact | `swekit template brief` |
+| Check staged content for common leaks | `swekit privacy-check` |
+| Inspect a managed installation | `swekit doctor codex` |
+
+The CLI provides local operations. An AI host performs reasoning, delegation, code changes and behavioral QA. Playbooks can be read directly without installing a host plugin. There is no background daemon, automatic PR merge, global hook or mandatory external service.
+
+## Read further
+
+- [Native skills, task ownership, parallel QA and notebook search](docs/automation.md)
+- [CLI recipes and configuration](docs/cli.md)
+- [Development loop](workflows/develop.md) and [autonomous profiles](workflows/autonomy.md)
+- [Design decisions](docs/design.md) and [workflow lineage](docs/traceability.md)
+- [Roles](agents/roles.md), [templates](templates/) and [skills](skills/)
+- [Release gates](docs/operations.md) and [change history](CHANGELOG.md)
+
+Tests run locally by default. The GitHub workflow requires a manual dispatch. Do not start hosted jobs without a suitable budget.
