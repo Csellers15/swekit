@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { ensure,git,home,hash,read,safe,save,config } from './core.ts'
+import { ensure,git,home,hash,read,safe,save,config,taskStore } from './core.ts'
 import { settings } from './options.ts'
 import { suspicious } from './privacy.ts'
 
@@ -42,9 +42,13 @@ export function dispatch(action='list',input='',who=''){
       ensure(!paths.some(p=>item.paths.some(q=>overlaps(p,q))),'Overlapping write scope')
     }
     if(brief.dependencies.length){
-      safe('.ai/tasks.json')
-      const db=JSON.parse(read('.ai/tasks.json'))
-      ensure(brief.dependencies.every(id=>db[id]?.state==='COMPLETE'),'Dependencies not delivered')
+      const ledger=taskStore()
+      const db=fs.existsSync(ledger)?JSON.parse(read(ledger)):{}
+      ensure(brief.dependencies.every(id=>{
+        const item=db[id]
+        if(item?.state!=='COMPLETE'||!/^[0-9a-f]{40,64}$/.test(item.delivery?.revision))return false
+        try { git('merge-base','--is-ancestor',item.delivery.revision,'HEAD');return true } catch {return false}
+      }),'Dependencies not delivered or missing from checkout')
     }
     const assignment={owner:brief.owner,workspace,branch,head:git('rev-parse','HEAD'),
       base:git('rev-parse','--verify',brief.target+'^{commit}'),paths,brief:hash(read(input))}

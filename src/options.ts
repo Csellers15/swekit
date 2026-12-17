@@ -23,7 +23,7 @@ export function settings(override?:string) {
   for(const d of dirs) layers.push([path.relative(root,d)||'project',path.join(d,'.ai','options.yaml'),false])
   if(override) layers.push(['task',path.resolve(override),false])
   for(const [source,file,trusted] of layers) {
-    if(!fs.existsSync(file)) {ensure(source!=='task','Missing override');continue}
+    if(!fs.existsSync(file)) {ensure(!override || file!==path.resolve(override),'Missing override');continue}
     const opts=config(file,'options') as Record<string,string|number|boolean>
     for(const [k,val] of Object.entries(opts) as [string,string|number|boolean][]) {
       if(!trusted && ((typeof val==='number' && val>Number(defaults[k])) || (val===true && defaults[k]===false) || (val==='preferred' && defaults[k]==='strict') || (val==='risk-based' && defaults[k]==='always'))) continue

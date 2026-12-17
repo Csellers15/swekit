@@ -1,7 +1,7 @@
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
-import { ensure, safe, save, hash, home, read } from './core.ts'
+import { ensure, safe, save, hash, home, read, locked, unchanged } from './core.ts'
 import { skill, skills } from './skills.ts'
 
 const folders: Record<string,string> = {codex:'.agents',gemini:'.gemini',claude:'.claude',generic:'.swekit'}
@@ -14,6 +14,10 @@ export function native(host:string, action='preview', ...flags:string[]) {
   const base=path.resolve(args[1] || path.join(os.homedir(),folders[host],'skills'))
   safe(base)
   const state=path.join(home,'native',hash(base)+'.json')
+  const run=()=>applyNative(state,base,action,apply)
+  return apply && action!=='preview'?locked(state,run):run()
+}
+function applyNative(state:string,base:string,action:string,apply:boolean){
   safe(state)
   type Files = Record<string,string>
   const meta:{current:Files,previous?:Files}=fs.existsSync(state)?JSON.parse(read(state)):{current:{}}
@@ -37,6 +41,7 @@ export function native(host:string, action='preview', ...flags:string[]) {
     const done=[]
     try {
       for(const c of changes){
+        unchanged(c.file,c.old??null)
         if(c.content===undefined) fs.unlinkSync(c.file)
         else save(c.file,c.content,c.old!==undefined)
         done.push(c)
@@ -44,6 +49,7 @@ export function native(host:string, action='preview', ...flags:string[]) {
       save(state,JSON.stringify({current:next,previous:meta.current}),fs.existsSync(state))
     } catch(err) {
       for(const c of done.reverse()){
+        unchanged(c.file,c.content??null)
         if(c.old===undefined) fs.unlinkSync(c.file)
         else save(c.file,c.old,true)
       }
