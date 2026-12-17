@@ -39,7 +39,9 @@ export function git(...args: string[]) {
 }
 export function config(file: string, schema: string) {
   safe(file)
-  const data = parse(read(file), { maxAliasCount: 0 })
+  let data
+  try { data = parse(read(file), { maxAliasCount: 0 }) }
+  catch { throw Error('Invalid YAML in '+file) }
   const ajv = new Ajv()
   ensure(ajv.validate(JSON.parse(asset('schemas/' + schema + '.json')), data), ajv.errorsText())
   return data

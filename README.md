@@ -17,13 +17,13 @@ node src/cli.ts skills
 node src/cli.ts skill debug
 ```
 
-For an unmerged candidate use `git switch feat/portable-framework` after cloning. No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cli.ts` from a target project, or optionally run `npm link --ignore-scripts` in the trusted clone to register the local `swekit` command.
+No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cli.ts` from a target project, or optionally run `npm link --ignore-scripts` in the trusted clone to register the local `swekit` command.
 
 ## Choose an adapter
 
 | Argument | Managed file by default | What is verified |
 | --- | --- | --- |
-| codex | ~/.codex/AGENTS.md | Generated file and isolated lifecycle |
+| codex | ~/.codex/AGENTS.md | File lifecycle and CLI skill discovery |
 | claude | ~/.claude/CLAUDE.md | Generated file and isolated lifecycle |
 | gemini | ~/.gemini/GEMINI.md | Generated file and isolated lifecycle |
 | generic | ~/.swekit/INSTRUCTIONS.md | Markdown for manual use |
@@ -54,6 +54,7 @@ The CLI provides local operations. An AI host performs reasoning, delegation, co
 
 ## Read further
 
+- [Native skills, task ownership, parallel QA and notebook search](docs/automation.md)
 - [CLI recipes and configuration](docs/cli.md)
 - [Development loop](workflows/develop.md) and [autonomous profiles](workflows/autonomy.md)
 - [Design decisions](docs/design.md) and [workflow lineage](docs/traceability.md)

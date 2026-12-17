@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { ensure, safe, save, home, hash, read } from './core.ts'
+import { settings } from './options.ts'
 export function median(values:number[]) {
   ensure(Array.isArray(values) && values.length>=3 && values.every(x=>Number.isFinite(x) && x>0),'Need three or more positive measurements')
   const sorted=[...values].sort((a,b)=>a-b)
@@ -22,6 +23,8 @@ export function evaluate(rows:any[],min:number) {
 export function experiment(script:string,count:string,seconds:string,percent:string,approval:string) {
   ensure(approval==='--trusted' && script.endsWith('.mjs'),'Explicitly authorize a reviewed local benchmark with --trusted')
   const trials=Number(count), limit=Number(seconds), min=Number(percent)
+  const {options}=settings()
+  ensure(trials<=Number(options.maxExperiments) && limit<=Number(options.maxMinutes)*60,'Configured experiment budget exceeded')
   ensure(Number.isInteger(trials) && trials>0 && trials<=100 && Number.isInteger(limit) && limit>=1 && limit<=7200 && min>0 && min<=100,'Invalid limits')
   const file=path.resolve(script)
   safe(file)

@@ -1,6 +1,7 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import { ensure, git, read, save, safe, home, hash } from './core.ts'
+import { settings } from './options.ts'
 
 const transitions: Record<string,string[]> = {
   BACKLOG:['READY'], READY:['ACTIVE','BLOCKED'], ACTIVE:['WAITING','BLOCKED','VERIFYING'],
@@ -51,10 +52,18 @@ export function task(id:string,state:string,note:string,risk='standard',...deps:
       safe(evidence)
       const data = JSON.parse(read(evidence))
       ensure(data.id === id,'Wrong delivery ID')
-      verify(data,git('rev-parse','HEAD'),item.risk)
+      const revision=git('rev-parse','HEAD')
+      verify(data,revision,item.risk)
+      if(settings().options.review==='always'){
+        ensure(data.reviewed===revision && data.checks.review.status==='pass' &&
+          data.checks.independent?.status==='pass' && data.checks.independent.detail?.trim(),
+          'Independent review required by project settings')
+      }
+      item.delivery={revision,digest:hash(read(evidence))}
     }
     item.state=state
-    item.history.push({state,note,at:new Date().toISOString()})
+    item.history.push({state,note,at:new Date().toISOString(),delivery:state==='COMPLETE'?item.delivery:undefined})
+    if(state==='REWORK') delete item.delivery
     db[id]=item
     save(file,JSON.stringify(db,null,2)+'\n',true)
     return item

@@ -17,7 +17,7 @@ export function lookup(...terms:string[]){
     if(fs.statSync(file).size>262144)continue
     const lines=read(file).split(/\r?\n/)
     const text=lines.join(' ').toLowerCase()
-    if(suspicious(text) || !terms.every(t=>text.includes(t.toLowerCase())))continue
+    if(suspicious(lines.join('\n')) || !terms.every(t=>text.includes(t.toLowerCase())))continue
     const line=lines.findIndex(l=>l.toLowerCase().includes(terms[0].toLowerCase()))
     matches.push({name,line:line+1,excerpt:lines[line].slice(0,240)})
     if(matches.length>=10)break

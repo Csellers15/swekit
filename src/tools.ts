@@ -11,6 +11,7 @@ export const tools: Record<string,(...args:string[])=>unknown> = {
     ensure(personal || approval==='--approved','Shared or unknown project. Confirm with --approved')
     const file='.ai/project.yaml'
     if(!fs.existsSync(file)) save(file,'type: '+type+'\nmaturity: prototype\nownership: '+(personal?'personal':'shared')+'\nvisibility: private\n')
+    if(!fs.existsSync('.ai/.gitignore')) save('.ai/.gitignore','evidence/\nhandoffs/\ntasks.json*\nexperiments/\n')
     if(!fs.existsSync('.ai/backlog.md')) save('.ai/backlog.md','# Backlog\n\nUse task history in tasks.json.\n')
     return file
   },
