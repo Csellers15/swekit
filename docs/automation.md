@@ -52,4 +52,4 @@ function Start-SWEKitCodex {
 }
 ```
 
-The launcher is opt-in and does not change your shell profile. Only approved stable instruction bundles update automatically through this path. Native skills, private notebook and CLI changes still have separate update steps.
+The launcher is opt-in and does not change your shell profile. This path refreshes configured notebooks and applies approved stable instruction bundles and previously managed skills. CLI changes remain manual.

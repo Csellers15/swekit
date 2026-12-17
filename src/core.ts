@@ -37,6 +37,21 @@ export function git(...args: string[]) {
   return execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','pipe'],
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } }).trimEnd()
 }
+export function locked<T>(file:string, operation:()=>T) {
+  const lock=file+'.lock'
+  save(lock,String(process.pid))
+  try {return operation()} finally {fs.unlinkSync(lock)}
+}
+export function unchanged(file:string, expected:string|null) {
+  safe(file)
+  ensure((fs.existsSync(file)?read(file):null)===expected,'File changed during operation: '+file)
+}
+export function taskStore(){
+  const common=fs.realpathSync.native(git('rev-parse','--git-common-dir'))
+  const store=path.join(home,'projects',hash(common),'tasks.json')
+  safe(store)
+  return store
+}
 export function config(file: string, schema: string) {
   safe(file)
   let data

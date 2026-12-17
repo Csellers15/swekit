@@ -1,10 +1,45 @@
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
-import { ensure, safe, save, hash, home, read } from './core.ts'
+import { ensure, safe, save, hash, home, read, locked, unchanged } from './core.ts'
 import { skill, skills } from './skills.ts'
 
 const folders: Record<string,string> = {codex:'.agents',gemini:'.gemini',claude:'.claude',generic:'.swekit'}
+type Files = Record<string,string>
+export function skillBundle(){
+  const proposed:Files={}
+  for(const name of skills()){
+    const key='swekit-'+name
+    proposed[key]=skill(name).replace(/^name: .+$/m,'name: '+key)
+  }
+  return proposed
+}
+export function refreshNative<T>(host:string,files:Files,finish:()=>T){
+  ensure(Object.hasOwn(folders,host),'Unknown host')
+  const base=path.join(os.homedir(),folders[host],'skills')
+  const state=path.join(home,'native',hash(base)+'.json')
+  safe(state)
+  if(!fs.existsSync(state))return finish()
+  return locked(state,()=>{
+    const saved=read(state)
+    const installed=JSON.parse(saved).current
+    if(!Object.keys(installed).length)return finish()
+    ensure(files && Object.keys(files).length>0,'Empty skill bundle')
+    for(const [key,body] of Object.entries(files)){
+      ensure(/^swekit-[a-z-]+$/.test(key) && typeof body==='string' && body.startsWith('---\nname: '+key+'\n') &&
+        body.includes('## Evidence') && body.includes('## Limits'),'Unexpected skill format')
+    }
+    const applied=applyNative(state,base,'install',true,files)
+    try { return finish() }
+    catch(err){
+      if(applied.changed.length){
+        applyNative(state,base,'rollback',true)
+        save(state,saved,true)
+      }
+      throw err
+    }
+  })
+}
 export function native(host:string, action='preview', ...flags:string[]) {
   ensure(Object.hasOwn(folders,host),'Unknown adapter')
   ensure(['preview','install','remove','rollback'].includes(action),'Invalid operation')
@@ -14,14 +49,12 @@ export function native(host:string, action='preview', ...flags:string[]) {
   const base=path.resolve(args[1] || path.join(os.homedir(),folders[host],'skills'))
   safe(base)
   const state=path.join(home,'native',hash(base)+'.json')
+  const run=()=>applyNative(state,base,action,apply)
+  return apply && action!=='preview'?locked(state,run):run()
+}
+function applyNative(state:string,base:string,action:string,apply:boolean,proposed=skillBundle()){
   safe(state)
-  type Files = Record<string,string>
   const meta:{current:Files,previous?:Files}=fs.existsSync(state)?JSON.parse(read(state)):{current:{}}
-  const proposed:Files={}
-  for(const name of skills()){
-    const key='swekit-'+name
-    proposed[key]=skill(name).replace(/^name: .+$/m,'name: '+key)
-  }
   const next=action==='remove'?{}:action==='rollback'?meta.previous:proposed
   ensure(next,'No previous skill snapshot')
   const changes=[]
@@ -37,6 +70,7 @@ export function native(host:string, action='preview', ...flags:string[]) {
     const done=[]
     try {
       for(const c of changes){
+        unchanged(c.file,c.old??null)
         if(c.content===undefined) fs.unlinkSync(c.file)
         else save(c.file,c.content,c.old!==undefined)
         done.push(c)
@@ -44,6 +78,7 @@ export function native(host:string, action='preview', ...flags:string[]) {
       save(state,JSON.stringify({current:next,previous:meta.current}),fs.existsSync(state))
     } catch(err) {
       for(const c of done.reverse()){
+        unchanged(c.file,c.content??null)
         if(c.old===undefined) fs.unlinkSync(c.file)
         else save(c.file,c.old,true)
       }

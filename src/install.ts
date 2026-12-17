@@ -1,7 +1,7 @@
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
-import { asset, ensure, hash, home, read, safe, save, version } from './core.ts'
+import { asset, ensure, hash, home, read, safe, save, version, locked, unchanged } from './core.ts'
 
 export const adapters = {
   codex: [process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'AGENTS.md'],
@@ -22,7 +22,12 @@ export function render(host: string) {
   ensure(Buffer.byteLength(text) <= 16384, 'Instruction budget exceeded')
   return text
 }
-export function managed(action: string, host: string, dir?: string, update?: string) {
+export function managed(action: string, host: string, dir?: string, update?: string, expected?:string) {
+  if(action==='doctor')return apply(action,host,dir)
+  const state=path.join(home,'managed',hash(target(host,dir)),'state.json')
+  return locked(state,()=>apply(action,host,dir,update,expected))
+}
+function apply(action:string,host:string,dir?:string,update?:string,expected?:string){
   const file = target(host, dir)
   safe(file)
   const store = path.join(home, 'managed', hash(file))
@@ -30,12 +35,21 @@ export function managed(action: string, host: string, dir?: string, update?: str
   safe(state)
   const meta = fs.existsSync(state) ? JSON.parse(read(state)) : null
   const current = fs.existsSync(file) ? read(file) : null
+  if(expected!==undefined)ensure(current===expected,'Installation changed before update')
   ensure(meta ? current !== null && meta.digest === hash(current) : current === null,
     'Unmanaged, missing or edited file preserved: ' + file)
   if (action === 'doctor') return { file, installed: !!meta, current: current === render(host),
     override: host === 'codex' && fs.existsSync(path.join(path.dirname(file),'AGENTS.override.md')) }
   if (action === 'remove' && !meta) return 'Already absent'
   let next = update ?? render(host)
+  if(action==='setup' && current!==null){
+    const parts=(s:string)=>/^# SWEKit (\d+)\.(\d+)\.(\d+)(?:-([^\n]+))?\n/.exec(s)
+    const old=parts(current), candidate=parts(next)
+    if(old&&candidate){
+      const delta=[1,2,3].map(i=>Number(candidate[i])-Number(old[i])).find(n=>n!==0)
+      ensure(delta===undefined ? !(candidate[4]&&!old[4]) : delta>0,'Refusing downgrade. Use explicit rollback.')
+    }
+  }
   if (action === 'rollback') {
     ensure(meta && /^[a-f0-9]{64}$/.test(meta.previous), 'No rollback snapshot')
     const backup = path.join(store,meta.previous)
@@ -49,6 +63,7 @@ export function managed(action: string, host: string, dir?: string, update?: str
     if (!fs.existsSync(backup)) save(backup,current)
     ensure(read(backup) === current, 'Snapshot mismatch')
   }
+  unchanged(file,current)
   if (action === 'remove') {
     fs.unlinkSync(file)
     fs.unlinkSync(state)
@@ -59,6 +74,7 @@ export function managed(action: string, host: string, dir?: string, update?: str
   try {
     save(state,JSON.stringify({digest:hash(next),previous:meta?.digest}),!!meta)
   } catch (err) {
+    unchanged(file,next)
     if (current === null) fs.unlinkSync(file)
     else save(file,current,true)
     throw err

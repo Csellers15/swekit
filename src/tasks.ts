@@ -1,6 +1,6 @@
 import path from 'node:path'
 import fs from 'node:fs'
-import { ensure, git, read, save, safe, home, hash } from './core.ts'
+import { ensure, git, read, save, safe, home, hash, taskStore } from './core.ts'
 import { settings } from './options.ts'
 
 const transitions: Record<string,string[]> = {
@@ -36,10 +36,18 @@ function lock<T>(file:string, fn:()=>T) {
 export function task(id:string,state:string,note:string,risk='standard',...deps:string[]) {
   repo()
   ensure(/^[A-Z][A-Z0-9-]{0,39}$/.test(id) && note?.trim() && Object.hasOwn(transitions,state),'Use ID STATE NOTE [RISK] [DEPENDENCIES...]')
-  const file = '.ai/tasks.json'
+  const file = taskStore()
+  const mirror='.ai/tasks.json'
+  safe(mirror)
   safe(file)
   return lock(file,()=>{
-    const db = fs.existsSync(file) ? JSON.parse(read(file)) : {}
+    const db = fs.existsSync(file) ? JSON.parse(read(file)) : fs.existsSync(mirror)?JSON.parse(read(mirror)):{}
+    if(fs.existsSync(mirror)){
+      const previous=JSON.parse(read(mirror))
+      for(const [key,local] of Object.entries<any>(previous)){
+        ensure(db[key] && JSON.stringify(local.history)===JSON.stringify(db[key].history.slice(0,local.history.length)),'Conflicting task history. Reconcile the local backlog first.')
+      }
+    }
     const old = db[id]
     ensure(old ? transitions[old.state].includes(state) || (state==='CANCELLED' && !['COMPLETE','CANCELLED'].includes(old.state)) : state==='BACKLOG','Invalid transition')
     const item = old || {risk,deps,history:[]}
@@ -66,6 +74,10 @@ export function task(id:string,state:string,note:string,risk='standard',...deps:
     if(state==='REWORK') delete item.delivery
     db[id]=item
     save(file,JSON.stringify(db,null,2)+'\n',true)
+    // Keep only this checkout's updated entry in its existing local project record.
+    const local=fs.existsSync(mirror)?JSON.parse(read(mirror)):{}
+    local[id]=item
+    save(mirror,JSON.stringify(local,null,2)+'\n',true)
     return item
   })
 }

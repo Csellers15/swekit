@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { config,ensure,git,home,profile } from './core.ts'
-import { sync } from './sync.ts'
+import { sync, notebook } from './sync.ts'
 
 export function settings(override?:string) {
   const env = profile()
@@ -23,7 +23,7 @@ export function settings(override?:string) {
   for(const d of dirs) layers.push([path.relative(root,d)||'project',path.join(d,'.ai','options.yaml'),false])
   if(override) layers.push(['task',path.resolve(override),false])
   for(const [source,file,trusted] of layers) {
-    if(!fs.existsSync(file)) {ensure(source!=='task','Missing override');continue}
+    if(!fs.existsSync(file)) {ensure(!override || file!==path.resolve(override),'Missing override');continue}
     const opts=config(file,'options') as Record<string,string|number|boolean>
     for(const [k,val] of Object.entries(opts) as [string,string|number|boolean][]) {
       if(!trusted && ((typeof val==='number' && val>Number(defaults[k])) || (val===true && defaults[k]===false) || (val==='preferred' && defaults[k]==='strict') || (val==='risk-based' && defaults[k]==='always'))) continue
@@ -42,6 +42,11 @@ export function settings(override?:string) {
 export async function startup(host='codex') {
   const resolved=settings()
   if(resolved.profile!=='personal' || (resolved.project && resolved.project.ownership!=='personal')) return {resolved,update:'Skipped outside personal workspace'}
-  try { return {resolved,update:await sync(host,'--apply')} }
-  catch {return {resolved,update:'No update applied. Check network, override or local edits using doctor.'}}
+  let knowledge='Unconfigured'
+  if(fs.existsSync(path.join(home,'notebook.txt'))){
+    try {notebook('sync');knowledge='Current'}
+    catch {knowledge='Sync unavailable. Check local changes and connectivity.'}
+  }
+  try { return {resolved,knowledge,update:await sync(host,'--apply')} }
+  catch {return {resolved,knowledge,update:'No update applied. Check network, override or local edits using doctor.'}}
 }
