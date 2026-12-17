@@ -6,7 +6,9 @@ SWEKit gives a solo developer a consistent way to plan, build, test and resume w
 
 **Start here** · [Setup](#setup) · [How work moves](#workflow) · [Configuration](#configuration) · [Skills](#skills) · [All 15 decisions](#decisions) · [Mac check](#mac-check)
 
-This page contains the complete public guide. Expand a reference section to see the exact instructions, templates or commands. Private notes stay in a separate repository.
+This page contains the complete public guide. Expand a reference section to see the exact instructions, templates or commands. [Optional knowledge](#optional-private-knowledge) · [Troubleshooting](#troubleshooting)
+
+Private notes stay in a separate repository.
 
 ```mermaid
 flowchart LR
@@ -163,7 +165,11 @@ flowchart TD
 
 A lower layer can tighten a limit. It cannot grant permission to publish, spend money or transfer information. Check the active profile before opening any private material.
 
+{{include docs/knowledge.md}}
+
 {{include docs/cli.md}}
+
+{{include docs/troubleshooting.md}}
 
 {{include docs/automation.md}}
 
@@ -242,6 +248,8 @@ Use ordinary language or read an individual playbook with `swekit skill NAME`. E
 {{include CHANGELOG.md}}
 
 {{project}}
+
+{{include CONTRIBUTING.md}}
 
 ### Maintaining this guide
 

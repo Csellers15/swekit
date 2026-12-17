@@ -11,6 +11,7 @@
 | SK-06 | COMPLETE | Specialist checks |
 | SK-07 | COMPLETE | Research and bounded trials |
 | SK-08 | COMPLETE | Release verification |
+| SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
 
 ## Verification follow-up
 

@@ -38,6 +38,10 @@ Copy [the pending example](../examples/delivery.json) to .ai/evidence/API-1.json
 
 ## Knowledge and updates
 
+A notebook is optional. See [private knowledge](knowledge.md) to create one. Run `swekit knowledge init` for guided setup, `swekit knowledge init PATH` to preview or add `--apply` to verify visibility via GitHub CLI and save a new connection. Existing connections are preserved.
+
+### Manual connection
+
 Keep the private notebook outside public trees. For a separate private Git clone, put its absolute directory on line one of SWEKIT_HOME/notebook.txt and its exact HTTPS GitHub origin ending in .git on line two. Do not embed credentials. Both the workspace and notebook must have unambiguous personal bindings. Verify the remote is private. Run `swekit notebook` then `swekit notebook sync` to fast-forward a clean main branch. Publication remains explicit.
 
 `swekit sync codex` previews a newer stable instruction bundle. Add --apply for a managed installation. An opt-in session launcher can invoke `swekit startup codex` before opening a personal project. This fast-forwards a configured private notebook, checks approved stable instructions and managed skills, and continues offline. It does not install a startup hook. The publisher marks an approved stable GitHub release as latest and attaches instructions.json produced by `swekit bundle` in UTF-8. SHA-256 from GitHub detects mismatches. Trust still depends on the publisher and GitHub. Review CLI or skill code updates separately. No downloaded executable is run by sync.
