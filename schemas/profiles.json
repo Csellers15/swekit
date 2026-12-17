@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": {
+    "enum": [
+      "personal",
+      "work",
+      "client",
+      "sandbox",
+      "open-source",
+      "restricted"
+    ]
+  }
+}
