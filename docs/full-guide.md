@@ -1,6 +1,6 @@
 # SWEKit
 
-**Software engineering workflows for AI assistants** · 1.0.0 · MIT · Node.js 24+ · Git
+**Software engineering workflows for AI assistants** · 1.0.1 · MIT · Node.js 24+ · Git
 
 SWEKit gives a solo developer a consistent way to plan, build, test and resume work across AI assistants. Use the playbooks directly, or add the CLI to manage instructions, track assignments and verify delivery.
 
@@ -1226,7 +1226,7 @@ Record audience, ownership, visibility, maturity and minimum useful outcome. Ide
 <details>
 <summary>Full Codex preview · all seven rule modules</summary>
 
-### SWEKit 1.0.0
+### SWEKit 1.0.1
 
 Read applicable project and directory instructions. Use the host's available tools and permission boundaries. If a global override is present, verify which guidance loaded. Do not assume a separate reviewer is available.
 
@@ -1638,7 +1638,7 @@ The CLI writes exclusive lock files for managed operations. After an interruptio
 Use a fresh checkout and Node.js 24 or newer with npm and Git. Start in a directory you use for personal projects.
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/Csellers15/swekit.git SWEKit-mac-check
+git clone --branch v1.0.1 --depth 1 https://github.com/Csellers15/swekit.git SWEKit-mac-check
 cd SWEKit-mac-check
 node verify.mjs
 ```
@@ -1685,12 +1685,10 @@ Run the scenarios in each real host before claiming behavioral parity. Capture a
 
 ### Change history
 
-#### Unreleased
+#### 1.0.1
 
 - Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.
-
 - Added `swekit start` with workspace routing, a dry run and an assistant installation check.
-
 - Added optional guided setup for a private knowledge repository and a preview mode.
 - Split the illustrated guide into focused pages and retained a complete single-page edition.
 

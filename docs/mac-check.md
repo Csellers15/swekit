@@ -3,7 +3,7 @@
 Use a fresh checkout and Node.js 24 or newer with npm and Git. Start in a directory you use for personal projects.
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/Csellers15/swekit.git SWEKit-mac-check
+git clone --branch v1.0.1 --depth 1 https://github.com/Csellers15/swekit.git SWEKit-mac-check
 cd SWEKit-mac-check
 node verify.mjs
 ```
