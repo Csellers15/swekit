@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
+import { settings } from './options.ts'
 import { adapters, managed, render, target } from './install.ts'
 import { ensure, profile, config, version } from './core.ts'
 import { tools } from './tools.ts'
@@ -9,7 +10,7 @@ import { tools } from './tools.ts'
 async function main([cmd = 'help', ...args]: string[]) {
   if (cmd === 'help') return 'SWEKit ' + version + '\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nvalidate | profile | config | ' + Object.keys(tools).join(' | ')
   if (cmd === 'profile') return profile()
-  if (cmd === 'config') return { profile: profile(), project: fs.existsSync('.ai/project.yaml') ? config('.ai/project.yaml','project') : null }
+  if (cmd === 'config') return settings(args[0])
   if (cmd === 'validate') {
     for (const host of Object.keys(adapters)) render(host)
     if (fs.existsSync('.ai/project.yaml')) config('.ai/project.yaml','project')

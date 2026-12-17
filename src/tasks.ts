@@ -25,7 +25,7 @@ export function verify(data: any, revision:string, risk:string) {
 }
 function repo() {
   const root = git('rev-parse','--show-toplevel')
-  ensure(path.relative(fs.realpathSync(root), fs.realpathSync('.')) === '','Run at repository root')
+  ensure(git('rev-parse','--show-prefix') === '','Run at repository root')
   return root
 }
 function lock<T>(file:string, fn:()=>T) {
