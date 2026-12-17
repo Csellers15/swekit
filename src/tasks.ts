@@ -25,7 +25,7 @@ export function verify(data: any, revision:string, risk:string) {
 }
 function repo() {
   const root = git('rev-parse','--show-toplevel')
-  ensure(git('rev-parse','--show-prefix') === '','Run at repository root')
+  ensure(git('rev-parse','--show-prefix') === '' && git('rev-parse','--is-inside-work-tree')==='true','Run at repository root')
   return root
 }
 function lock<T>(file:string, fn:()=>T) {

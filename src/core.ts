@@ -55,5 +55,19 @@ export function profile(cwd = process.cwd()) {
     const rel = path.relative(fs.realpathSync(base), actual)
     return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
   })
-  return new Set(matches.map(x => x[1])).size === 1 ? matches[0][1] : 'restricted'
+  if (new Set(matches.map(x => x[1])).size !== 1) return 'restricted'
+  const selected = matches[0][1]
+  if (selected === 'personal') {
+    let folder = actual
+    for (;;) {
+      const metadata = path.join(folder,'.ai','project.yaml')
+      if (fs.existsSync(metadata)) {
+        const data = config(metadata,'project') as {ownership:string}
+        if (data.ownership !== 'personal') return 'restricted'
+      }
+      if (path.dirname(folder) === folder) break
+      folder = path.dirname(folder)
+    }
+  }
+  return selected
 }

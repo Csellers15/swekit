@@ -52,7 +52,7 @@ export function notebook(action='status') {
   safe(folder)
   ensure(profile(folder)==='personal','Notebook must also have a personal binding')
   const g=(...args:string[])=>git('-C',folder,...args)
-  ensure(fs.realpathSync(g('rev-parse','--show-toplevel'))===fs.realpathSync(folder),'Wrong notebook root')
+  ensure(g('rev-parse','--show-prefix')==='' && g('rev-parse','--is-inside-work-tree')==='true','Wrong notebook root')
   ensure(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\.git$/.test(expected) && g('remote','get-url','origin')===expected,'Unexpected notebook remote')
   ensure(g('branch','--show-current')==='main' && !g('status','--porcelain'),'Preserving notebook changes')
   if(action==='sync') {

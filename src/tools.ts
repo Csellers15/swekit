@@ -15,7 +15,7 @@ export const tools: Record<string,(...args:string[])=>unknown> = {
     return file
   },
   template(name:string) {
-    ensure(['brief','delivery','handoff'].includes(name),'Unknown template')
+    ensure(['brief','delivery','handoff','project'].includes(name),'Unknown template')
     return asset('templates/'+name+'.md')
   }
 }
