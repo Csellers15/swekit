@@ -2,6 +2,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { ensure, git, hash, home, profile, read, safe, save, version, locked } from './core.ts'
 import { adapters, managed, render, target } from './install.ts'
+import { skillBundle, refreshNative } from './native.ts'
 
 const repo = 'Csellers15/swekit'
 export function newer(candidate:string,base:string) {
@@ -12,7 +13,7 @@ export function newer(candidate:string,base:string) {
 }
 export function bundle() {
   const files = Object.fromEntries(Object.keys(adapters).map(h=>[h,render(h)]))
-  return JSON.stringify({version,files})
+  return JSON.stringify({version,files,skills:skillBundle()})
 }
 export function parseBundle(body:string,digest:string,tag:string,host:string) {
   ensure(body.length<100000 && digest==='sha256:'+hash(body),'Release digest mismatch')
@@ -38,10 +39,19 @@ export async function sync(host='codex',apply='') {
   if(!newer(next,installed)) return 'Already current'
   const a=release.assets.find((v:any)=>v.name==='instructions.json')
   ensure(a && a.size<=100000 && a.browser_download_url==='https://github.com/'+repo+'/releases/download/v'+next+'/instructions.json','Missing instruction bundle')
-  const text=parseBundle(await (await fetchSafe(a.browser_download_url)).text(),a.digest,release.tag_name,host)
+  const body=await (await fetchSafe(a.browser_download_url)).text()
+  const text=parseBundle(body,a.digest,release.tag_name,host)
   if(apply!=='--apply') return text
   ensure(read(file)===current,'Installation changed during sync')
-  return managed('setup',host,undefined,text,current)
+  const result=managed('setup',host,undefined,text,current)
+  try{
+    const releaseSkills=JSON.parse(body).skills
+    if(releaseSkills)refreshNative(host,releaseSkills)
+  }catch(err){
+    managed('rollback',host,undefined,undefined,text)
+    throw err
+  }
+  return result
 }
 export function notebook(action='status') {
   return withNotebook(action,(_folder,revision)=>revision)
