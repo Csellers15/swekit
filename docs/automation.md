@@ -47,8 +47,8 @@ After first activation, call `swekit startup codex` in an approved personal work
 
 ```powershell
 function Start-SWEKitCodex {
-    swekit startup codex
-    if ($LASTEXITCODE -eq 0) { codex }
+	swekit startup codex
+	if ($LASTEXITCODE -eq 0) { codex }
 }
 ```
 

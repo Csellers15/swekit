@@ -1,42 +1,36 @@
 {
-  "type": "object",
-  "additionalProperties": false,
-  "properties": {
-    "testing": {
-      "enum": [
-        "preferred",
-        "strict"
-      ]
-    },
-    "parallel": {
-      "type": "boolean"
-    },
-    "maxWorkers": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 16
-    },
-    "maxMinutes": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 720
-    },
-    "maxExperiments": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100
-    },
-    "review": {
-      "enum": [
-        "risk-based",
-        "always"
-      ]
-    },
-    "autoCommit": {
-      "type": "boolean"
-    },
-    "autoPush": {
-      "type": "boolean"
-    }
-  }
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"testing": {
+			"enum": ["preferred", "strict"]
+		},
+		"parallel": {
+			"type": "boolean"
+		},
+		"maxWorkers": {
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 16
+		},
+		"maxMinutes": {
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 720
+		},
+		"maxExperiments": {
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 100
+		},
+		"review": {
+			"enum": ["risk-based", "always"]
+		},
+		"autoCommit": {
+			"type": "boolean"
+		},
+		"autoPush": {
+			"type": "boolean"
+		}
+	}
 }
