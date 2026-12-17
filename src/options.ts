@@ -3,9 +3,19 @@ import path from 'node:path'
 import { config, ensure, git, home, profile } from './core.ts'
 import { sync, notebook } from './sync.ts'
 
+type Communication = {
+	verbosity: 'concise' | 'detailed'
+	progress: 'milestones' | 'blockers' | 'frequent'
+	explanations: 'on-request' | 'proactive'
+	challengeDecisions: boolean
+}
+
 export function settings(override?: string) {
 	const env = profile()
-	const defaults: Record<string, string | boolean | number> = {
+	const communication: Communication = {
+		verbosity: 'concise', progress: 'milestones', explanations: 'on-request', challengeDecisions: true
+	}
+	const defaults = {
 		testing: 'preferred',
 		parallel: true,
 		maxWorkers: 4,
@@ -18,7 +28,8 @@ export function settings(override?: string) {
 	const provenance: Record<string, string> = Object.fromEntries(
 		Object.keys(defaults).map((k) => [k, 'default'])
 	)
-	const layers: [string, string, boolean][] = [
+	for (const key of Object.keys(communication)) provenance['communication.' + key] = 'default'
+	const layers: [string, string, boolean, boolean?][] = [
 		['environment', path.join(home, 'profiles', env + '.yaml'), true]
 	]
 	let project: any = null
@@ -39,14 +50,21 @@ export function settings(override?: string) {
 	}
 	for (const d of dirs)
 		layers.push([path.relative(root, d) || 'project', path.join(d, '.ai', 'options.yaml'), false])
-	if (override) layers.push(['task', path.resolve(override), false])
-	for (const [source, file, trusted] of layers) {
+	if (override) layers.push(['task', path.resolve(override), false, true])
+	for (const [source, file, trusted, task] of layers) {
 		if (!fs.existsSync(file)) {
 			ensure(!override || file !== path.resolve(override), 'Missing override')
 			continue
 		}
-		const opts = config(file, 'options') as Record<string, string | number | boolean>
-		for (const [k, val] of Object.entries(opts) as [string, string | number | boolean][]) {
+		const { communication: preferences, ...opts } = config(file, 'options') as {
+			communication?: Partial<Communication>
+		}
+		// Communication is a user preference. A directory named "task" has no override authority.
+		if (preferences && (trusted || task)) {
+			Object.assign(communication, preferences)
+			for (const key of Object.keys(preferences)) provenance['communication.' + key] = source
+		}
+		for (const [k, val] of Object.entries(opts) as [keyof typeof defaults, string | number | boolean][]) {
 			if (
 				!trusted &&
 				((typeof val === 'number' && val > Number(defaults[k])) ||
@@ -55,7 +73,7 @@ export function settings(override?: string) {
 					(val === 'risk-based' && defaults[k] === 'always'))
 			)
 				continue
-			defaults[k] = val
+			Object.assign(defaults, { [k]: val })
 			provenance[k] = source
 		}
 	}
@@ -64,7 +82,24 @@ export function settings(override?: string) {
 		defaults.autoPush = false
 		provenance.autoCommit = provenance.autoPush = 'ownership restriction'
 	}
-	return { profile: env, project, options: defaults, provenance }
+	return { profile: env, project, options: { ...defaults, communication }, provenance }
+}
+
+export function communication(...args: string[]) {
+	ensure(args.length <= 1, 'Usage: swekit communication [task.yaml]')
+	const prefs = settings(args[0]).options.communication
+	const progress = {
+		milestones: 'Update at meaningful milestones, blockers or decisions needing input.',
+		blockers: 'Limit progress updates to blockers and decisions needing input.',
+		frequent: 'Give frequent updates as meaningful steps finish. Skip routine command logs.'
+	}
+	return [
+		prefs.verbosity === 'concise' ? 'Keep replies brief.' : 'Give a detailed account of the outcome and evidence.',
+		progress[prefs.progress],
+		prefs.explanations === 'proactive' ? 'Explain key choices and tradeoffs up front.' : 'Offer deeper explanations on request.',
+		prefs.challengeDecisions ? 'Challenge questionable assumptions with evidence.' : 'Skip optional debate. Flag mistakes and risks.',
+		'Honor explicit detail requests for this task only. Always report failed or skipped checks, material risks and required approvals.'
+	].join(' ')
 }
 
 export async function startup(host = 'codex') {

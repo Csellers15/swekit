@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.
+
 - Added `swekit start` with workspace routing, a dry run and an assistant installation check.
 
 - Added optional guided setup for a private knowledge repository and a preview mode.

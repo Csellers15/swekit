@@ -14,6 +14,10 @@
 | SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
 | SK-10 | COMPLETE | Opt-in terminal routing by workspace. Personal selects Codex. Work selects Claude with optional private instructions. Live macOS and Claude verification pending. |
 
+## Communication preferences
+
+GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient task overrides. Preserve verification and approval gates.
+
 ## Verification follow-up
 
 The release targets Windows and Linux. The independent review covered the release candidate, including personal note isolation, repository ownership and upgrade safety. The published bundle upgraded an enrolled Codex installation. A second sync confirmed the same version and a current notebook. Run the optional macOS verification separately. Keep CI manual.

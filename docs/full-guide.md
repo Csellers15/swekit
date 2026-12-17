@@ -337,6 +337,35 @@ Use `swekit init web-app` on a known personal project. For shared work obtain pe
 .ai/experiments/
 ```
 
+##### Communication preferences
+
+SWEKit defaults to short, outcome-first replies. In the active profile file under `SWEKIT_HOME/profiles/` (for example, `personal.yaml` or `work.yaml`), set only the fields you want to change. These are the defaults.
+
+```yaml
+communication:
+  verbosity: concise
+  progress: milestones
+  explanations: on-request
+  challengeDecisions: true
+```
+
+| Setting | Choices |
+| --- | --- |
+| `verbosity` | `concise` summarizes the result. `detailed` includes more evidence and context. |
+| `progress` | `milestones` reports meaningful steps. `blockers` limits updates to blockers and decisions. `frequent` adds intermediate results. |
+| `explanations` | `on-request` offers deeper reasoning when asked. `proactive` explains key tradeoffs up front. |
+| `challengeDecisions` | `true` invites evidence-based pushback. `false` skips optional debate. Mistakes and material risks still surface. |
+
+Run `swekit communication` inside a project to see the guidance the assistant should follow. Use `swekit why` for the source of each field. Project and directory options cannot override these preferences. Shared instructions contain only the fallback and lookup command. Use an updated CLI and refreshed host instructions together. Hosts without CLI access use the fallback.
+
+For one task, ask “Give me the detailed version for this task.” Or supply a temporary YAML file with `communication.verbosity` set to `detailed` and ask the assistant to use `swekit communication task.yaml` for that task. Only supplied fields override profile preferences. The command prints guidance without saving it or changing a running assistant. Host requirements still apply.
+
+**Short example** — Fixed the empty search results by trimming whitespace. All 12 unit tests passed. Browser checks were skipped because the test server was offline.
+
+**Detailed example** — Trailing spaces made the search miss exact matches. The fix trims the query before comparison and preserves spaces between words. All 12 unit tests passed, including the new trailing-space case. The test server was offline, so the browser interaction is still unverified.
+
+Both styles preserve failed or skipped checks, material risks and required approvals. Testing, review, permissions and safety rules stay in force. Write documentation at the depth its audience needs.
+
 #### A task from brief to verification
 
 Run at the Git root. Record evidence locally and keep untracked state ignored. Review what can safely be promoted into a durable backlog.
@@ -1207,6 +1236,9 @@ Read applicable project and directory instructions. Use the host's available too
 - When asked to explore or draft, leave live settings and published work alone.
 - Resolve routine choices using the surrounding context. Ask when the answer changes scope, cost, privacy or reversibility.
 - Preserve existing work. Keep secrets and real personal data out of examples, screenshots, logs and handoffs.
+- For development, use `swekit communication` once per workspace or when preferences change if the CLI is available. Follow its style guidance. Otherwise use concise replies, milestone updates, explanations on request and evidence-based pushback. Honor a request for more detail for this task only.
+- Lead routine reports with the result. For bugs include cause, fix and verification. For features include key decisions and remaining risks. For architecture give the recommendation first. Match documentation depth to the reader.
+- Always surface blockers, decisions needing input, failed or skipped checks, material risks and required approvals. Communication preferences never change testing, review, safety or approval rules.
 - Apply the remaining sections only to software development.
 
 #### Choosing a playbook
@@ -1422,7 +1454,10 @@ switch (process.argv[2]) {
 	"additionalProperties": false,
 	"properties": {
 		"testing": {
-			"enum": ["preferred", "strict"]
+			"enum": [
+				"preferred",
+				"strict"
+			]
 		},
 		"parallel": {
 			"type": "boolean"
@@ -1443,13 +1478,44 @@ switch (process.argv[2]) {
 			"maximum": 100
 		},
 		"review": {
-			"enum": ["risk-based", "always"]
+			"enum": [
+				"risk-based",
+				"always"
+			]
 		},
 		"autoCommit": {
 			"type": "boolean"
 		},
 		"autoPush": {
 			"type": "boolean"
+		},
+		"communication": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"verbosity": {
+					"enum": [
+						"concise",
+						"detailed"
+					]
+				},
+				"progress": {
+					"enum": [
+						"milestones",
+						"blockers",
+						"frequent"
+					]
+				},
+				"explanations": {
+					"enum": [
+						"on-request",
+						"proactive"
+					]
+				},
+				"challengeDecisions": {
+					"type": "boolean"
+				}
+			}
 		}
 	}
 }
@@ -1621,6 +1687,8 @@ Run the scenarios in each real host before claiming behavioral parity. Capture a
 
 #### Unreleased
 
+- Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.
+
 - Added `swekit start` with workspace routing, a dry run and an assistant installation check.
 
 - Added optional guided setup for a private knowledge repository and a preview mode.
@@ -1665,6 +1733,10 @@ Portable engineering instructions and local tools. Node 24+, TypeScript executed
 | SK-08 | COMPLETE | Release verification |
 | SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
 | SK-10 | COMPLETE | Opt-in terminal routing by workspace. Personal selects Codex. Work selects Claude with optional private instructions. Live macOS and Claude verification pending. |
+
+#### Communication preferences
+
+GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient task overrides. Preserve verification and approval gates.
 
 #### Verification follow-up
 

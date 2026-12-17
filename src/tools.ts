@@ -10,6 +10,7 @@ export const tools: Record<string, (...args: string[]) => unknown> = {
 	lookup,
 	startup,
 	why: settings,
+	communication,
 	'privacy-check': scan,
 	'secret-scan': scan,
 	experiment,
@@ -51,7 +52,7 @@ export const tools: Record<string, (...args: string[]) => unknown> = {
 import { sync, notebook, bundle, handoff } from './sync.ts'
 import { scan } from './privacy.ts'
 import { experiment } from './experiment.ts'
-import { startup, settings } from './options.ts'
+import { startup, settings, communication } from './options.ts'
 import { native } from './native.ts'
 import { coordinate } from './run.ts'
 import { lookup } from './knowledge.ts'
