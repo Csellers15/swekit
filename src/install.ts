@@ -16,7 +16,7 @@ export function target(host: string, dir?: string) {
 }
 export function render(host: string) {
   target(host)
-  const rules = ['general','operating','development','quality','review','experiments']
+  const rules = ['general','routing','operating','development','quality','review','experiments']
   const text = ['# SWEKit ' + version, asset('adapters/' + host + '.md'),
     ...rules.map(n => asset('rules/' + n + '.md'))].map(s => s.trim()).join('\n\n') + '\n'
   ensure(Buffer.byteLength(text) <= 16384, 'Instruction budget exceeded')

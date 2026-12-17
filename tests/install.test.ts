@@ -6,7 +6,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 test('four adapters with isolated state, no writes on preview, refresh and removal', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'swekit-'))
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'swekit-')))
   t.after(()=>fs.rmSync(dir,{force:true,recursive:true}))
   const run = (...args:string[]) => spawnSync(process.execPath,['src/cli.ts',...args,'--dir',dir],
     {encoding:'utf8',env:{...process.env,SWEKIT_HOME:path.join(dir,'state')}})
