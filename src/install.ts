@@ -22,7 +22,7 @@ export function render(host: string) {
   ensure(Buffer.byteLength(text) <= 16384, 'Instruction budget exceeded')
   return text
 }
-export function managed(action: string, host: string, dir?: string) {
+export function managed(action: string, host: string, dir?: string, update?: string) {
   const file = target(host, dir)
   safe(file)
   const store = path.join(home, 'managed', hash(file))
@@ -35,7 +35,7 @@ export function managed(action: string, host: string, dir?: string) {
   if (action === 'doctor') return { file, installed: !!meta, current: current === render(host),
     override: host === 'codex' && fs.existsSync(path.join(path.dirname(file),'AGENTS.override.md')) }
   if (action === 'remove' && !meta) return 'Already absent'
-  let next = render(host)
+  let next = update ?? render(host)
   if (action === 'rollback') {
     ensure(meta && /^[a-f0-9]{64}$/.test(meta.previous), 'No rollback snapshot')
     const backup = path.join(store,meta.previous)
