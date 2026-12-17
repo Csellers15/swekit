@@ -4,7 +4,7 @@ import { asset, ensure, save, profile } from './core.ts'
 import fs from 'node:fs'
 
 export const tools: Record<string,(...args:string[])=>unknown> = {
-  sync, notebook, bundle, handoff, skills, skill, 'skill-validator':validateSkills, task, preflight, 'review-budget':budget,
+  'privacy-check':scan, 'secret-scan':scan, sync, notebook, bundle, handoff, skills, skill, 'skill-validator':validateSkills, task, preflight, 'review-budget':budget,
   init(type='cli',approval='') {
     ensure(/^[a-z][a-z0-9-]{0,47}$/.test(type),'Invalid project type')
     const personal=profile()==='personal'
@@ -20,3 +20,4 @@ export const tools: Record<string,(...args:string[])=>unknown> = {
   }
 }
 import { sync, notebook, bundle, handoff } from './sync.ts'
+import { scan } from './privacy.ts'
