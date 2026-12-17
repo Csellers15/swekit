@@ -1,0 +1,23 @@
+objective: Verify generated behavior and integration
+jobs:
+  - id: CHECK
+    role: developer
+    scope: types
+    after: []
+    script: examples/check.mjs
+    args: [types]
+    timeout: 60
+  - id: ADAPTERS
+    role: qa
+    scope: instructions
+    after: []
+    script: examples/check.mjs
+    args: [adapters]
+    timeout: 60
+  - id: INTEGRATION
+    role: integration
+    scope: full
+    after: [CHECK, ADAPTERS]
+    script: examples/check.mjs
+    args: [integration]
+    timeout: 120

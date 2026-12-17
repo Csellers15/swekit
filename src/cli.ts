@@ -50,6 +50,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 }
 try {
   const result = await main(process.argv.slice(2))
+  if (result && typeof result === 'object' && 'passed' in result && !result.passed) process.exitCode=1
   console.log(typeof result === 'string' ? result : JSON.stringify(result,null,2))
 } catch (e) {
   console.error(e instanceof Error ? e.message : 'Command failed')
