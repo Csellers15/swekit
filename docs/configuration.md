@@ -140,6 +140,35 @@ Use `swekit init web-app` on a known personal project. For shared work obtain pe
 .ai/experiments/
 ```
 
+#### Communication preferences
+
+SWEKit defaults to short, outcome-first replies. In the active profile file under `SWEKIT_HOME/profiles/` (for example, `personal.yaml` or `work.yaml`), set only the fields you want to change. These are the defaults.
+
+```yaml
+communication:
+  verbosity: concise
+  progress: milestones
+  explanations: on-request
+  challengeDecisions: true
+```
+
+| Setting | Choices |
+| --- | --- |
+| `verbosity` | `concise` summarizes the result. `detailed` includes more evidence and context. |
+| `progress` | `milestones` reports meaningful steps. `blockers` limits updates to blockers and decisions. `frequent` adds intermediate results. |
+| `explanations` | `on-request` offers deeper reasoning when asked. `proactive` explains key tradeoffs up front. |
+| `challengeDecisions` | `true` invites evidence-based pushback. `false` skips optional debate. Mistakes and material risks still surface. |
+
+Run `swekit communication` inside a project to see the guidance the assistant should follow. Use `swekit why` for the source of each field. Project and directory options cannot override these preferences. Shared instructions contain only the fallback and lookup command. Use an updated CLI and refreshed host instructions together. Hosts without CLI access use the fallback.
+
+For one task, ask “Give me the detailed version for this task.” Or supply a temporary YAML file with `communication.verbosity` set to `detailed` and ask the assistant to use `swekit communication task.yaml` for that task. Only supplied fields override profile preferences. The command prints guidance without saving it or changing a running assistant. Host requirements still apply.
+
+**Short example** — Fixed the empty search results by trimming whitespace. All 12 unit tests passed. Browser checks were skipped because the test server was offline.
+
+**Detailed example** — Trailing spaces made the search miss exact matches. The fix trims the query before comparison and preserves spaces between words. All 12 unit tests passed, including the new trailing-space case. The test server was offline, so the browser interaction is still unverified.
+
+Both styles preserve failed or skipped checks, material risks and required approvals. Testing, review, permissions and safety rules stay in force. Write documentation at the depth its audience needs.
+
 ### A task from brief to verification
 
 Run at the Git root. Record evidence locally and keep untracked state ignored. Review what can safely be promoted into a durable backlog.
