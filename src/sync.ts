@@ -36,22 +36,15 @@ export async function sync(host='codex',apply='') {
   const release:any=await (await fetchSafe('https://api.github.com/repos/'+repo+'/releases/latest')).json()
   ensure(!release.draft && !release.prerelease && release.tag_name.startsWith('v'),'No stable release')
   const next=release.tag_name.slice(1)
-  if(!newer(next,installed)) return 'Already current'
+  if(!newer(next,installed) && next!==installed) return 'Already current'
   const a=release.assets.find((v:any)=>v.name==='instructions.json')
   ensure(a && a.size<=100000 && a.browser_download_url==='https://github.com/'+repo+'/releases/download/v'+next+'/instructions.json','Missing instruction bundle')
   const body=await (await fetchSafe(a.browser_download_url)).text()
   const text=parseBundle(body,a.digest,release.tag_name,host)
   if(apply!=='--apply') return text
   ensure(read(file)===current,'Installation changed during sync')
-  const result=managed('setup',host,undefined,text,current)
-  try{
-    const releaseSkills=JSON.parse(body).skills
-    if(releaseSkills)refreshNative(host,releaseSkills)
-  }catch(err){
-    managed('rollback',host,undefined,undefined,text)
-    throw err
-  }
-  return result
+  ensure(next!==installed || text===current,'Installed release differs at the same version')
+  return refreshNative(host,JSON.parse(body).skills,()=>managed('setup',host,undefined,text,current))
 }
 export function notebook(action='status') {
   return withNotebook(action,(_folder,revision)=>revision)

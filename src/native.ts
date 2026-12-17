@@ -14,21 +14,30 @@ export function skillBundle(){
   }
   return proposed
 }
-export function refreshNative(host:string,files:Files){
+export function refreshNative<T>(host:string,files:Files,finish:()=>T){
   ensure(Object.hasOwn(folders,host),'Unknown host')
   const base=path.join(os.homedir(),folders[host],'skills')
   const state=path.join(home,'native',hash(base)+'.json')
   safe(state)
-  if(!fs.existsSync(state))return
+  if(!fs.existsSync(state))return finish()
   return locked(state,()=>{
-    const installed=JSON.parse(read(state)).current
-    if(!Object.keys(installed).length)return
+    const saved=read(state)
+    const installed=JSON.parse(saved).current
+    if(!Object.keys(installed).length)return finish()
     ensure(files && Object.keys(files).length>0,'Empty skill bundle')
     for(const [key,body] of Object.entries(files)){
       ensure(/^swekit-[a-z-]+$/.test(key) && typeof body==='string' && body.startsWith('---\nname: '+key+'\n') &&
         body.includes('## Evidence') && body.includes('## Limits'),'Unexpected skill format')
     }
-    return applyNative(state,base,'install',true,files)
+    const applied=applyNative(state,base,'install',true,files)
+    try { return finish() }
+    catch(err){
+      if(applied.changed.length){
+        applyNative(state,base,'rollback',true)
+        save(state,saved,true)
+      }
+      throw err
+    }
   })
 }
 export function native(host:string, action='preview', ...flags:string[]) {

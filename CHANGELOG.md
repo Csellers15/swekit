@@ -1,5 +1,14 @@
 # Change history
 
+## 1.0.0
+
+- Added isolated native skill discovery checks for three CLIs and a local verification report.
+- Coordinated stable instruction and managed skill updates with local edit detection, exclusive locks and snapshot recovery.
+- Pinned private reads to committed blobs, guarded fast-forward sync and shared delivery evidence across linked worktrees.
+- Added a personal-workspace Codex startup entry point. Existing profiles and approvals remain local.
+- Windows and Linux are supported. macOS verification remains pending.
+- Upgrade the CLI checkout explicitly and rerun the locked dependency install. The first task update seeds the shared ledger from the current local mirror. Reconcile divergent worktree histories before migration.
+
 ## 1.0.0-rc.1
 
 - Introduced portable instructions, 29 focused playbooks, delivery gates and local configuration.

@@ -2,8 +2,8 @@
 
 Portable software engineering workflows for solo developers using AI assistants. SWEKit turns Markdown rules into host instructions and supplies a local CLI for verification, task history, knowledge boundaries and experiments.
 
-**1.0.0-rc.1 · MIT · Node 24+ · Git**
-This release candidate has no automatic installer. [Read the generated Codex preview](docs/codex-preview.md) before choosing a destination.
+**1.0.0 · MIT · Node 24+ · Git**
+Verified on Windows and Linux. [macOS verification](docs/mac-check.md) is pending. Installation is opt-in. [Read the generated Codex preview](docs/codex-preview.md) before choosing a destination.
 
 ## Try it without changing any host
 
@@ -23,9 +23,9 @@ No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cl
 
 | Argument | Managed file by default | What is verified |
 | --- | --- | --- |
-| codex | ~/.codex/AGENTS.md | File lifecycle and CLI skill discovery |
-| claude | ~/.claude/CLAUDE.md | Generated file and isolated lifecycle |
-| gemini | ~/.gemini/GEMINI.md | Generated file and isolated lifecycle |
+| codex | ~/.codex/AGENTS.md | File lifecycle and Codex CLI discovery |
+| claude | ~/.claude/CLAUDE.md | File lifecycle and Claude Code discovery |
+| gemini | ~/.gemini/GEMINI.md | File lifecycle and Gemini CLI discovery |
 | generic | ~/.swekit/INSTRUCTIONS.md | Markdown for manual use |
 
 Actual host behavior requires a fresh session and host permissions. Test in a separate directory on mixed-use machines. Global instructions may apply to every project. Personal notes are never embedded.
@@ -61,4 +61,4 @@ The CLI provides local operations. An AI host performs reasoning, delegation, co
 - [Roles](agents/roles.md), [templates](templates/) and [skills](skills/)
 - [Release gates](docs/operations.md) and [change history](CHANGELOG.md)
 
-Tests run locally by default. The GitHub workflow requires a manual dispatch. Do not start hosted jobs without a suitable budget.
+Run `node verify.mjs` for a local verification report. See [release verification](docs/verification.md) for coverage. Tests run locally by default. The GitHub workflow requires a manual dispatch. Do not start hosted jobs without a suitable budget.

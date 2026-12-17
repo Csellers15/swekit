@@ -8,7 +8,7 @@ Use a dedicated configuration home or account where shared global guidance is in
 
 ## Stable promotion
 
-Verify install, upgrade, rollback and removal on all supported operating systems. Confirm adapter prompts with the actual hosts. Inspect publication candidates and dependency audit. Review changes in behavior and record any migrations. Publish an approved stable version only after gates pass. A release candidate is for evaluation. Keep the previous installation available offline.
+Verify install, upgrade, rollback and removal on Windows and Linux. macOS remains experimental until its local verification report is available. Confirm adapter prompts with the actual hosts. Inspect publication candidates and dependency audit. Review changes in behavior and record any migrations. Publish an approved stable version only after gates pass. A release candidate is for evaluation. Keep the previous installation available offline.
 
 ## Knowledge hygiene
 

@@ -16,7 +16,7 @@ test('approved stable upgrade refreshes managed skills, preserves user edits and
   process.env.USERPROFILE=dir
   process.env.HOME=dir
   assert.equal(os.homedir(),dir)
-  const {managed,target}=await import('../src/install.ts')
+  const {managed,target,render}=await import('../src/install.ts')
   const {hash,home,save,read}=await import('../src/core.ts')
   const {native}=await import('../src/native.ts')
   const {sync,bundle}=await import('../src/sync.ts')
@@ -25,9 +25,11 @@ test('approved stable upgrade refreshes managed skills, preserves user edits and
   const data=JSON.parse(bundle())
   const name='swekit-debug'
   const skill=path.join(dir,'.agents','skills',name,'SKILL.md')
-  managed('setup','codex')
   native('codex','install','--apply')
-  const prior=read(file)
+  const prior=render('codex')
+  const previous=prior.replace(/^# SWEKit .+/,'# SWEKit 0.1.0')
+  managed('setup','codex',undefined,previous)
+  managed('setup','codex')
   const next='99.0.0'
   data.version=next
   data.files.codex=prior.replace(/^# SWEKit .+/,'# SWEKit '+next)
@@ -43,10 +45,15 @@ test('approved stable upgrade refreshes managed skills, preserves user edits and
   fs.appendFileSync(skill,'local changes')
   await assert.rejects(sync('codex','--apply'),/edited/)
   assert.equal(read(file),prior)
+  assert.equal(JSON.parse(read(path.join(home,'managed',hash(file),'state.json'))).previous,hash(previous))
   assert.ok(read(skill).endsWith('local changes'))
   fs.writeFileSync(skill,originalSkill)
   await sync('codex','--apply')
   assert.equal(read(file),data.files.codex)
+  assert.equal(read(skill),data.skills[name])
+  native('codex','rollback','--apply')
+  assert.equal(read(skill),originalSkill)
+  await sync('codex','--apply')
   assert.equal(read(skill),data.skills[name])
   assert.equal(await sync('codex','--apply'),'Already current')
   save(path.join(home,'profiles.yaml'),stringify({[dir]:'personal'}))
