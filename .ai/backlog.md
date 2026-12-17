@@ -12,6 +12,7 @@
 | SK-07 | COMPLETE | Research and bounded trials |
 | SK-08 | COMPLETE | Release verification |
 | SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
+| SK-10 | COMPLETE | Opt-in terminal routing by workspace. Personal selects Codex. Work selects Claude with optional private instructions. Live macOS and Claude verification pending. |
 
 ## Verification follow-up
 

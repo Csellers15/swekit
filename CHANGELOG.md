@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `swekit start` with workspace routing, a dry run and an assistant installation check.
+
 - Added optional guided setup for a private knowledge repository and a preview mode.
 - Split the illustrated guide into focused pages and retained a complete single-page edition.
 
