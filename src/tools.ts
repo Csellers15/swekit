@@ -1,1 +1,21 @@
-export const tools: Record<string,(...args:string[])=>unknown> = {}
+import { skill, skills, validateSkills } from './skills.ts'
+import { task, preflight, budget } from './tasks.ts'
+import { asset, ensure, save, profile } from './core.ts'
+import fs from 'node:fs'
+
+export const tools: Record<string,(...args:string[])=>unknown> = {
+  skills, skill, 'skill-validator':validateSkills, task, preflight, 'review-budget':budget,
+  init(type='cli',approval='') {
+    ensure(/^[a-z][a-z0-9-]{0,47}$/.test(type),'Invalid project type')
+    const personal=profile()==='personal'
+    ensure(personal || approval==='--approved','Shared or unknown project. Confirm with --approved')
+    const file='.ai/project.yaml'
+    if(!fs.existsSync(file)) save(file,'type: '+type+'\nmaturity: prototype\nownership: '+(personal?'personal':'shared')+'\nvisibility: private\n')
+    if(!fs.existsSync('.ai/backlog.md')) save('.ai/backlog.md','# Backlog\n\nUse task history in tasks.json.\n')
+    return file
+  },
+  template(name:string) {
+    ensure(['brief','delivery','handoff'].includes(name),'Unknown template')
+    return asset('templates/'+name+'.md')
+  }
+}
