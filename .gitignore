@@ -1,0 +1,10 @@
+*
+!.gitignore
+!README.md
+!setup.mjs
+!setup.test.mjs
+!rules/
+!rules/general.md
+!rules/development.md
+!rules/review.md
+!rules/experiments.md
