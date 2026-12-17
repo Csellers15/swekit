@@ -94,14 +94,14 @@ If setup reports an existing connection, inspect `notebook.txt` privately under 
 
 Use the linked swekit command from the repository you intend to inspect. Without a link, substitute node followed by the absolute path to src/cli.ts. The CLI does not execute project-defined setup or test commands.
 
-### Workspace profiles preview
+### Workspace profiles
 
-The prototype selects a host from the existing private `profiles.yaml`. The regular released CLI does not have this command. In the prototype checkout install the locked dependencies with `npm ci --ignore-scripts`. From the target project call the prototype by absolute path. On Windows the separate local launcher can replace `node /path/to/prototype/src/cli.ts` with `swekit-preview`.
+Run `swekit start` in a mapped project to open the selected assistant. Launching a desktop app directly leaves its usual startup behavior unchanged. This opt-in command is available from the updated source CLI. If `swekit help` lacks `start`, install dependencies in the updated checkout with `npm ci --ignore-scripts` and use the absolute CLI path from your project.
 
 ```sh
-node /path/to/prototype/src/cli.ts start --dry-run
-node /path/to/prototype/src/cli.ts start --check
-node /path/to/prototype/src/cli.ts start
+swekit start --dry-run
+swekit start --check
+swekit start
 ```
 
 The preview resolves the current directory without launching anything or printing private rules. Check invokes only the selected executable with `--version` and verifies managed Codex instructions on the personal route. Start opens the interactive assistant in the current directory. Use a trusted absolute PATH entry with a native executable. Windows needs an exe, not a shell shim.
@@ -119,7 +119,7 @@ Example private bindings in `~/.swekit/profiles.yaml` follow. Substitute real ab
 | personal | Codex | Existing managed SWEKit AGENTS.md plus project rules | Existing personal configuration |
 | work | Claude Code | Shared SWEKit Claude rules plus optional private work.md | SWEKit skips personal notebook access from work |
 
-For personal projects use `setup codex` from the prototype CLI if a managed install is missing. Review its preview first. The launcher refuses unmanaged, edited or overridden instructions. A verified managed version different from the checkout produces a warning. Normal host hooks still run. This preview does not install skills, change settings or enroll a notebook.
+For personal projects use `setup codex` from the updated CLI if a managed install is missing. Review its preview first. The launcher refuses unmanaged, edited or overridden instructions. A verified managed version different from the checkout produces a warning. Normal host hooks still run. The launcher does not install skills, change settings or enroll a notebook.
 
 For work, use a company-approved installation of Claude Code supporting `--append-system-prompt-file`. Keep additional approved instructions in `~/.swekit/profiles/work.md` outside source control. The Claude session receives combined rules through a temporary file in `SWEKIT_HOME/sessions`. Normal exit and launch failures remove it. After a forced shutdown inspect that folder privately for leftover files. The launcher sets CLAUDE_CONFIG_DIR to SWEKIT_HOME/hosts/claude-work and passes only a limited environment. Sign in with an approved work account and confirm that required company settings still apply. The usual user-level Claude configuration and shell credentials may be unavailable. Executables must be installed outside mapped workspace roots. Check for conflicting rules before use.
 
