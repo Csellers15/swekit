@@ -69,7 +69,10 @@ test('native composition preserves sources, keeps results private and rejects un
 	const link = path.join(roles, 'link')
 	fs.symlinkSync(project, link, 'junction')
 	blocked(project, ...base, '--role', path.join(link, 'file.md'), '--dry-run')
-	for (const bad of ['# SWEKit 1.0.0', 'See [rules](../local.md)', '@./local', 'x'.repeat(32769), 'a\0b', 'SECRET-PROFILE']) {
+	fs.writeFileSync(extra, '@~/private.md')
+	blocked(project, ...args, '--dry-run')
+	fs.writeFileSync(extra, 'SECRET-PROFILE')
+	for (const bad of ['@~/private.md', '# SWEKit 1.0.0', 'See [rules](../local.md)', '@./local', 'x'.repeat(32769), 'a\0b', 'SECRET-PROFILE']) {
 		fs.writeFileSync(role, bad)
 		blocked(project, ...args)
 		assert.ok(!fs.existsSync(out))

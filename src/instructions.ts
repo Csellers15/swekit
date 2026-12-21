@@ -60,7 +60,7 @@ function roleSource(value: string) {
 
 function validatePortable(text: string) {
 	requireRule(!/^\s*#\s+SWEKit\b/im.test(text), 'Remove duplicate SWEKit instructions.')
-	requireRule(!/(?:^|\s)@(?:\.{0,2}\/|[\w-])|\]\(\s*(?!https?:|#)|(?:^|\s)\.{1,2}[\\/]/im.test(text),
+	requireRule(!/(?:^|\s)@(?:\.{0,2}[\\/]|[~\w-])|\]\(\s*(?!https?:|#)|(?:^|\s)\.{1,2}[\\/]/im.test(text),
 		'Use self-contained instructions without file imports or relative links.')
 }
 

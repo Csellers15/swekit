@@ -89,9 +89,49 @@ export function contains(base: string, folder: string) {
 	return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
 }
 
+function redirectedGit() {
+	return ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+		'GIT_ALTERNATE_OBJECT_DIRECTORIES'].some((key) => process.env[key] !== undefined)
+}
+
+// A linked work checkout may point back into the personal exception. Inspect
+// Git's pointers without invoking Git or following links across the boundary.
+function workMetadata(actual: string, bindings: Record<string, ProfileBinding>) {
+	function approved(folder: string) {
+		const roots = Object.entries(bindings).filter(([base]) =>
+			fs.existsSync(base) && contains(fs.realpathSync(base), folder))
+		return roots.length > 0 && roots.every(([, value]) => value === 'work')
+	}
+	function pointer(file: string, prefix: string) {
+		const stat = fs.lstatSync(file)
+		ensure(stat.isFile() && stat.size <= 4096, 'Invalid Git pointer')
+		const line = read(file).trimEnd()
+		ensure(line.startsWith(prefix) && line.length > prefix.length && !/[\r\n\0]/.test(line), 'Invalid Git pointer')
+		const target = path.resolve(path.dirname(file), line.slice(prefix.length))
+		safe(target)
+		ensure(approved(target) && fs.statSync(target).isDirectory(), 'Mixed Git context')
+		return target
+	}
+	try {
+		for (let dir = actual; ; dir = path.dirname(dir)) {
+			const dot = path.join(dir, '.git')
+			const stat = fs.lstatSync(dot, { throwIfNoEntry: false })
+			if (stat) {
+				if (!approved(dot) || stat.isSymbolicLink()) return false
+				const meta = stat.isDirectory() ? dot : pointer(dot, 'gitdir: ')
+				const common = path.join(meta, 'commondir')
+				if (fs.lstatSync(common, { throwIfNoEntry: false })) pointer(common, '')
+				return true
+			}
+			if (path.dirname(dir) === dir) return true
+		}
+	} catch { return false }
+}
+
 function selectProfile(actual: string) {
+	const bindings = profileBindings()
 	const matches = []
-	for (const [base, value] of Object.entries(profileBindings())) {
+	for (const [base, value] of Object.entries(bindings)) {
 		if (!fs.existsSync(base)) continue
 		const real = fs.realpathSync(base)
 		if (contains(real, actual)) matches.push({ base, real, value })
@@ -99,6 +139,8 @@ function selectProfile(actual: string) {
 	const child = matches.find(({ value }) => typeof value === 'object')
 	if (!child) {
 		const label = matches[0]?.value
+		if (label === 'work' && Object.values(bindings).some((v) => typeof v === 'object') &&
+			(redirectedGit() || !workMetadata(actual, bindings))) return 'restricted'
 		return typeof label === 'string' && matches.every(({ value }) => value === label)
 			? label : 'restricted'
 	}
@@ -111,8 +153,7 @@ function selectProfile(actual: string) {
 		!contains(parent.real, child.real) || !path.relative(parent.real, child.real)) return 'restricted'
 
 	// A shell can redirect Git independently of the working directory.
-	if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
-		'GIT_ALTERNATE_OBJECT_DIRECTORIES'].some((key) => process.env[key] !== undefined)) return 'restricted'
+	if (redirectedGit()) return 'restricted'
 
 	// A work checkout above the exception could supply Git context to a personal session.
 	for (let dir = path.dirname(child.real); ; dir = path.dirname(dir)) {
