@@ -27,6 +27,11 @@ GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient 
 
 - #10–18 · VERIFICATION · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
 
+## Private knowledge
+
+- #19–20 · VERIFICATION · Profile-specific primary notebooks and read-only sources. Verify separate accounts and live private fast-forward behavior only on approved hosts.
+- #21–22 · VERIFICATION · Reviewed cross-clone handoff and local lesson lifecycle. No automatic publishing or rule changes. Review synthetic results before adoption.
+
 ## Verification follow-up
 
 The release targets Windows and Linux. The independent review covered the release candidate, including personal note isolation, repository ownership and upgrade safety. The published bundle upgraded an enrolled Codex installation. A second sync confirmed the same version and a current notebook. Run the optional macOS verification separately. Keep CI manual.

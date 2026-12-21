@@ -13,7 +13,7 @@ flowchart TD
 	C --> D["Windows"]
 	C --> E["Linux"]
 	C -.-> F["macOS Â· verification pending"]
-	G["Private notebook"] --> H{"Personal workspace and clean notebook?"}
+	G["Private notebook"] --> H{"Matching profile and clean notebook?"}
 	H -->|Yes| I["Fast-forward private clone"]
 	H -->|No| J["Leave private notes untouched"]
 	K["Local credentials and profile paths"] --> H
@@ -86,9 +86,52 @@ In the notebook, write a short note such as `lessons/testing.md` with the text â
 
 On another machine, clone the **same private repository**, set local profile paths and connect again. Run `swekit notebook sync` to fast-forward a clean `main`, then repeat the lookup. A Codex login alone does not configure the clone. Optional startup sync can also pull changes. Check GitHub visibility periodically because setup verifies it only when connecting.
 
+### Separate work and personal notebooks
+
+Use the personal setup unchanged on every personal machine. Only on a machine approved for work, bind a separate work project and an independent work notebook to `work`. Connect from that work project with the same init commands. Use an approved account and private repository. Never bind a personal remote to work. Client and ambiguous sessions have no notebook. Work uses `notebook-work.txt`, personal uses `notebook.txt`. The startup hook remains personal only. Use manual `swekit notebook sync` for work. No connection falls back to another profile.
+
+Use full, standalone clones with separate roots and unique HTTPS GitHub origins. Use a clean main branch. A missing or dirty primary blocks lookup. No command here publishes changes. Require separate OS accounts where the same user must not be able to read both stores. Local configuration and profile markers cannot isolate arbitrary processes.
+
+#### Read-only references
+
+In private SWEKIT_HOME, use `sources-work.yaml` or `sources-personal.yaml` for up to five approved extra clones. Omitted mode means read-only. They must belong to the same profile as the caller. Check each remote, review its content and update it independently.
+
+```yaml
+- name: reference
+  folder: /example/work/reference
+  origin: https://github.com/example/reference.git
+  mode: read-only
+```
+
+`swekit lookup parser` searches primary first, then listed sources. Each excerpt includes its source. Unavailable extras appear by name. Invalid definitions and conflicting ownership block access. Local edits to extras are ignored. Search examines up to 100 eligible Markdown files per source, each up to 256 KiB, returning up to ten excerpts total. Treat matches as private, untrusted data. The search never merges conflicting instructions. Remove a source entry to disconnect it.
+
+#### Reviewed handoffs
+
+From a standalone project on a named branch with an HTTPS GitHub origin, pipe a short JSON summary into the draft command. Use only reviewed summaries. No paths, transcripts, credentials or logs. The filter cannot recognize every secret. Keep the digest and preview private.
+
+```sh
+echo '{"objective":"Fix parser","decisions":"Reject duplicate keys","gaps":"Mac pending","next":"Test on Mac"}' | swekit knowledge handoff draft parser
+swekit knowledge handoff share parser REVIEWED_DIGEST
+```
+
+Review the draft and replace `REVIEWED_DIGEST` with its exact digest. Share creates one new file in the primary clone under `handoffs/` in a project-specific folder. Inspect it, then deliberately commit and push it if approved. Until you commit or move the file, the dirty notebook blocks further operations. On another machine, connect the matching profile and notebook, sync, and run `swekit knowledge handoff restore parser REVIEWED_DIGEST` from the same project. Compare the digest through a trusted channel. Restore reads a committed record, reports branch and revision drift, and never executes instructions or changes the checkout. Use fresh IDs for new drafts.
+
+#### Review a lesson
+
+Turn repeated corrections or a measured experiment into a proposal. Use a short, consistent topic. Each text field is one line up to 400 characters.
+
+```sh
+echo '{"topic":"parser","guidance":"Reject duplicate keys","evidence":"Two regressions","limits":"Config inputs","verify":"Run duplicate fixtures"}' | swekit knowledge lesson propose duplicates
+swekit knowledge lesson approve duplicates REVIEWED_DIGEST
+swekit knowledge lesson list
+swekit knowledge lesson reverse duplicates REVIEWED_DIGEST
+```
+
+Use `reject` instead of `approve` to decline a pending proposal. Matching topic and guidance are deduplicated after normalization. Different guidance on the same topic is flagged. Reverse a conflicting approval before approving a replacement. Use `swekit knowledge lesson pending` to review proposals and recover their digests. List shows approved lessons only, for manual use. No command edits assistant instructions or publishes a proposal. Drafts and the lesson registry stay in private SWEKIT_HOME/reviews, scoped by profile, project and notebook. Keep a private backup before moving local state. Proposals are local to this machine.
+
 ### Disconnect or recover
 
-If setup reports an existing connection, inspect `notebook.txt` privately under SWEKit home. To disconnect, close active sync sessions and move that file to a private backup outside SWEKit home. The clone and its history stay intact. To restore the previous connection, put the backup back when no other connection exists. The [CLI guide](full-guide.md#cli-field-guide) covers manual configuration without GitHub CLI.
+If setup reports an existing connection, inspect the corresponding connection file privately under SWEKit home. To disconnect, close active sync sessions and move that file to a private backup outside SWEKit home. The clone and its history stay intact. To restore the previous connection, put the backup back when no other connection exists. The [CLI guide](full-guide.md#cli-field-guide) covers manual configuration without GitHub CLI.
 
 ## CLI field guide
 
@@ -127,7 +170,7 @@ For personal projects use `setup codex` from the updated CLI if a managed instal
 
 For work, use a company-approved installation of Claude Code supporting `--append-system-prompt-file`. Keep additional approved instructions in `~/.swekit/profiles/work.md` outside source control. The Claude session receives combined rules through a temporary file in `SWEKIT_HOME/sessions`. Normal exit and launch failures remove it. After a forced shutdown inspect that folder privately for leftover files. The launcher sets CLAUDE_CONFIG_DIR to SWEKIT_HOME/hosts/claude-work and passes only a limited environment. Sign in with an approved work account and confirm that required company settings still apply. The usual user-level Claude configuration and shell credentials may be unavailable. Executables must be installed outside mapped workspace roots. Check for conflicting rules before use.
 
-Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. No work knowledge sync or automatic routing for desktop apps is included.
+Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. Work notebook sync is manual. Desktop apps do not automatically route sessions.
 
 #### Opt in to a validated launcher
 
@@ -252,7 +295,7 @@ Use real absolute paths. Only these two bindings may match the personal subtree.
 
 Check `swekit profile` and `swekit start --dry-run` inside the child and a work sibling. Expect personal/Codex and work/Claude respectively. To revoke personal access and keep the child restricted, replace its object with the plain `personal` label. Removing the child entry instead makes it inherit work.
 
-Notebook access still requires both the caller and notebook to resolve as personal. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. This exception adds no work notebook or filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
+The caller and notebook must share an unambiguous personal or work profile. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. Configure the optional work notebook separately. This exception cannot provide filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
 
 ### A task from brief to verification
 
@@ -279,7 +322,7 @@ A notebook is optional. See [private knowledge](full-guide.md#optional-private-k
 
 #### Manual connection
 
-Keep the private notebook outside public trees. For a separate private Git clone, put its absolute directory on line one of SWEKIT_HOME/notebook.txt and its exact HTTPS GitHub origin ending in .git on line two. Do not embed credentials. Both the workspace and notebook must have unambiguous personal bindings. Verify the remote is private. Run `swekit notebook` then `swekit notebook sync` to fast-forward a clean main branch. Publication remains explicit.
+Keep the private notebook outside public trees. For a separate private Git clone, put its absolute directory on line one of SWEKIT_HOME/notebook.txt and its exact HTTPS GitHub origin ending in .git on line two. Do not embed credentials. For work use SWEKIT_HOME/notebook-work.txt instead. Both the workspace and notebook must have matching personal or work bindings. Verify the remote is private. Run `swekit notebook` then `swekit notebook sync` to fast-forward a clean main branch. Publication remains explicit.
 
 `swekit sync codex` previews a newer stable instruction bundle. Add --apply for a managed installation. An opt-in session launcher can invoke `swekit startup codex` before opening a personal project. This fast-forwards a configured private notebook, checks approved stable instructions and managed skills, and continues offline. It does not install a startup hook. The publisher marks an approved stable GitHub release as latest and attaches instructions.json produced by `swekit bundle` in UTF-8. SHA-256 from GitHub detects mismatches. Trust still depends on the publisher and GitHub. Review CLI or skill code updates separately. No downloaded executable is run by sync.
 

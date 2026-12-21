@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { records } from './records.ts'
 import { instructions } from './instructions.ts'
 import { startCli, diagnose } from './start.ts'
 import { initNotebook } from './sync.ts'
@@ -15,7 +16,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 		return (
 			'SWEKit ' +
 			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS]\ndiagnose [--json] [-- ARGS]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
+			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS]\ndiagnose [--json] [-- ARGS]\nknowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]\nvalidate | profile | config | ' +
 			Object.keys(tools).join(' | ')
 		)
 	if (cmd === 'instructions') return instructions(args)
@@ -26,6 +27,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 		return output
 	}
 	if (cmd === 'knowledge') {
+		if (['handoff', 'lesson'].includes(args[0])) return records(args)
 		const usage = 'swekit knowledge init [PATH] [--apply]'
 		ensure(args.shift() === 'init' && args.length <= 2, usage)
 		if (args.length) {

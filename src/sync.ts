@@ -123,7 +123,7 @@ export function notebookGit(folder: string, ...args: string[]) {
 		'-c', 'core.untrackedCache=false', '-C', folder, ...args)
 }
 
-export function checkNotebook(folder: string, expected: string, scope: Owner) {
+export function checkNotebook(folder: string, expected: string, scope: Owner, mode: 'primary' | 'read-only' = 'primary') {
 	safe(folder)
 	ensure(profile(folder) === scope && launchProfile(folder, true) === scope,
 		'Notebook requires a matching ' + scope + ' binding. Never reuse a personal clone for work.')
@@ -145,7 +145,7 @@ export function checkNotebook(folder: string, expected: string, scope: Owner) {
 		'Unexpected notebook remote'
 	)
 	ensure(
-		g('branch', '--show-current') === 'main' && !g('status', '--porcelain'),
+		g('branch', '--show-current') === 'main' && (mode === 'read-only' || !g('status', '--porcelain')),
 		'Preserving notebook changes'
 	)
 	return g

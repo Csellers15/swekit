@@ -34,7 +34,7 @@ export function lookup(...terms: string[]) {
 			ensure(launchProfile(entry.folder, true) === scope, 'Cross-profile source')
 			const before = matches.length
 			try {
-				const g = checkNotebook(entry.folder, entry.origin, scope)
+				const g = checkNotebook(entry.folder, entry.origin, scope, 'read-only')
 				search(entry.name, entry.folder, g('rev-parse', 'HEAD'))
 			} catch {
 				matches.length = before

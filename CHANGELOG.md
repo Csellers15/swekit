@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add trusted launch controls, worker exit handling, local Claude session labels and redacted diagnostics.
+- Separate optional work notebooks and read-only sources. Add reviewed handoffs and reversible local lessons.
 - Share launch validation across preview, assistant checks and interactive sessions. Preview reports executable availability and provider capabilities.
 - Support explicit personal subfolders under work roots and compose approved Claude roles for existing launchers.
 

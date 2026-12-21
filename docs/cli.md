@@ -35,7 +35,7 @@ For personal projects use `setup codex` from the updated CLI if a managed instal
 
 For work, use a company-approved installation of Claude Code supporting `--append-system-prompt-file`. Keep additional approved instructions in `~/.swekit/profiles/work.md` outside source control. The Claude session receives combined rules through a temporary file in `SWEKIT_HOME/sessions`. Normal exit and launch failures remove it. After a forced shutdown inspect that folder privately for leftover files. The launcher sets CLAUDE_CONFIG_DIR to SWEKIT_HOME/hosts/claude-work and passes only a limited environment. Sign in with an approved work account and confirm that required company settings still apply. The usual user-level Claude configuration and shell credentials may be unavailable. Executables must be installed outside mapped workspace roots. Check for conflicting rules before use.
 
-Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. No work knowledge sync or automatic routing for desktop apps is included.
+Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. Work notebook sync is manual. Desktop apps do not automatically route sessions.
 
 ### Opt in to a validated launcher
 
@@ -160,7 +160,7 @@ Use real absolute paths. Only these two bindings may match the personal subtree.
 
 Check `swekit profile` and `swekit start --dry-run` inside the child and a work sibling. Expect personal/Codex and work/Claude respectively. To revoke personal access and keep the child restricted, replace its object with the plain `personal` label. Removing the child entry instead makes it inherit work.
 
-Notebook access still requires both the caller and notebook to resolve as personal. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. This exception adds no work notebook or filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
+The caller and notebook must share an unambiguous personal or work profile. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. Configure the optional work notebook separately. This exception cannot provide filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
 
 ## A task from brief to verification
 
@@ -187,7 +187,7 @@ A notebook is optional. See [private knowledge](knowledge.md) to create one. Run
 
 ### Manual connection
 
-Keep the private notebook outside public trees. For a separate private Git clone, put its absolute directory on line one of SWEKIT_HOME/notebook.txt and its exact HTTPS GitHub origin ending in .git on line two. Do not embed credentials. Both the workspace and notebook must have unambiguous personal bindings. Verify the remote is private. Run `swekit notebook` then `swekit notebook sync` to fast-forward a clean main branch. Publication remains explicit.
+Keep the private notebook outside public trees. For a separate private Git clone, put its absolute directory on line one of SWEKIT_HOME/notebook.txt and its exact HTTPS GitHub origin ending in .git on line two. Do not embed credentials. For work use SWEKIT_HOME/notebook-work.txt instead. Both the workspace and notebook must have matching personal or work bindings. Verify the remote is private. Run `swekit notebook` then `swekit notebook sync` to fast-forward a clean main branch. Publication remains explicit.
 
 `swekit sync codex` previews a newer stable instruction bundle. Add --apply for a managed installation. An opt-in session launcher can invoke `swekit startup codex` before opening a personal project. This fast-forwards a configured private notebook, checks approved stable instructions and managed skills, and continues offline. It does not install a startup hook. The publisher marks an approved stable GitHub release as latest and attaches instructions.json produced by `swekit bundle` in UTF-8. SHA-256 from GitHub detects mismatches. Trust still depends on the publisher and GitHub. Review CLI or skill code updates separately. No downloaded executable is run by sync.
 
