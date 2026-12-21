@@ -1,3 +1,4 @@
+import { notebookState } from './sources.ts'
 import { worker } from './worker.ts'
 import { exclusive, sessionPlan, type Session } from './session-binding.ts'
 import { configureChild, launchPolicy, providerArgs } from './launch-policy.ts'
@@ -154,8 +155,7 @@ function planLaunch(request: Request) {
 		capabilities: { ...capabilities, resume: policy.sessions && assistant === 'claude' && policy.host !== 'inherit' ? 'limited' : 'unsupported' },
 		executable: file ? 'found' : 'missing', managedRules: rules,
 		extraRules: !!instruction?.extension,
-		notebook: profile === 'work' ? 'disabled' :
-			fs.existsSync(path.join(home, 'notebook.txt')) ? 'configured' : 'unconfigured'
+		notebook: notebookState(profile)
 	}
 
 	// Execution data stays in the closure. Only the allowlisted summary reaches the CLI.

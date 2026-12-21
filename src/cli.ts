@@ -33,7 +33,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 			return initNotebook(args[0], args[1] === '--apply')
 		}
 		const intro = 'Create a private GitHub repository with a README on main. Clone it via HTTPS outside your projects.\n' +
-			'Bind both folders as personal in profiles.yaml. Sign in with gh auth login.\n' + usage
+			'Bind both folders to the same personal or work profile in profiles.yaml. Sign in with gh auth login.\n' + usage
 		if (!process.stdin.isTTY) return intro
 		console.log(intro)
 		const ui = createInterface({ input: process.stdin, output: process.stdout })

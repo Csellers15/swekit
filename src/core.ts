@@ -38,7 +38,7 @@ export function git(...args: string[]) {
 		encoding: 'utf8',
 		timeout: 30000,
 		stdio: ['ignore', 'pipe', 'pipe'],
-		env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+		env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
 	}).trimEnd()
 }
 export function locked<T>(file: string, operation: () => T) {

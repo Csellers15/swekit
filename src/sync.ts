@@ -1,7 +1,8 @@
+import { notebookPath, owner, primary, sources, type Owner } from './sources.ts'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import fs from 'node:fs'
-import { ensure, git, hash, home, profile, read, safe, save, version, locked } from './core.ts'
+import { ensure, git, hash, home, launchProfile, profile, read, safe, save, version, locked } from './core.ts'
 import { adapters, managed, render, target } from './install.ts'
 import { skillBundle, refreshNative } from './native.ts'
 
@@ -67,13 +68,17 @@ export function notebook(action = 'status') {
 	return withNotebook(action, (_folder, revision) => revision)
 }
 export function withNotebook<T>(action: string, callback: (folder: string, revision: string) => T) {
-	ensure(profile() === 'personal', 'Private knowledge requires an unambiguous personal profile')
-	const file = path.join(home, 'notebook.txt')
+	ensure(['status', 'sync'].includes(action), 'Choose status or sync')
+	const scope = owner()
+	const file = notebookPath(scope)
+	ensure(fs.existsSync(file), 'Connect a notebook for this profile. No personal fallback.')
 	safe(file)
 	return locked(file, () => {
-		const [folder, expected] = read(file).trim().split(/\r?\n/)
-		ensure(path.isAbsolute(folder), 'Expected absolute notebook path')
-		const g = checkNotebook(folder, expected)
+		const entry = primary(scope)
+		ensure(entry, 'Missing connection')
+		sources(scope, entry)
+		const { folder, origin } = entry
+		const g = checkNotebook(folder, origin, scope)
 		if (action === 'sync') {
 			g(
 				'fetch',
@@ -113,17 +118,30 @@ export function handoff(id: string) {
 	return file
 }
 
-function checkNotebook(folder: string, expected: string) {
+export function notebookGit(folder: string, ...args: string[]) {
+	return git('--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false',
+		'-c', 'core.untrackedCache=false', '-C', folder, ...args)
+}
+
+export function checkNotebook(folder: string, expected: string, scope: Owner) {
 	safe(folder)
-	ensure(profile(folder) === 'personal', 'Notebook must also have a personal binding')
-	const g = (...args: string[]) => git('-C', folder, ...args)
+	ensure(profile(folder) === scope && launchProfile(folder, true) === scope,
+		'Notebook requires a matching ' + scope + ' binding. Never reuse a personal clone for work.')
+	const dot = path.join(folder, '.git')
+	safe(dot)
+	ensure(fs.statSync(dot).isDirectory() && !fs.existsSync(path.join(dot, 'objects/info/alternates')),
+		'Use an independent notebook clone')
+	const g = (...args: string[]) => notebookGit(folder, ...args)
+	ensure(!g('config', '--name-only', '--list').split(/\r?\n/).some((key) =>
+		/^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$/i.test(key)),
+		'Use a full clone without lazy fetching')
 	ensure(
 		g('rev-parse', '--show-prefix') === '' && g('rev-parse', '--is-inside-work-tree') === 'true',
 		'Wrong notebook root'
 	)
 	ensure(
 		/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\.git$/.test(expected) &&
-			g('remote', 'get-url', 'origin') === expected,
+			g('remote', 'get-url', '--all', 'origin') === expected,
 		'Unexpected notebook remote'
 	)
 	ensure(
@@ -147,13 +165,14 @@ function githubVisibility(repo: string) {
 export function initNotebook(input: string, apply = false, visibility = githubVisibility) {
 	ensure(input.trim() && !/[\r\n]/.test(input), 'Supply one notebook directory')
 	const folder = path.resolve(input)
-	const file = path.join(home, 'notebook.txt')
+	const scope = owner()
+	const file = notebookPath(scope)
 	function inspect() {
-		ensure(profile() === 'personal', 'Run from a personal workspace. Check swekit profile.')
+		ensure(owner() === scope, 'Profile changed during connection')
 		safe(file)
 		safe(folder)
 		ensure(!fs.existsSync(file), 'Notebook already configured. Existing settings preserved.')
-		ensure(fs.existsSync(folder) && profile(folder) === 'personal', 'Choose an existing personal clone')
+		ensure(fs.existsSync(folder) && profile(folder) === scope, 'Choose an existing clone with matching personal or work ownership')
 		for (let parent = path.dirname(folder); ; parent = path.dirname(parent)) {
 			ensure(!fs.existsSync(path.join(parent, '.git')) && !fs.existsSync(path.join(parent, '.ai', 'project.yaml')),
 				'Keep the notebook outside other projects')
@@ -163,7 +182,8 @@ export function initNotebook(input: string, apply = false, visibility = githubVi
 		ensure(path.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + path.sep),
 			'Keep SWEKIT_HOME outside the notebook')
 		const origin = git('-C', folder, 'remote', 'get-url', '--all', 'origin')
-		const g = checkNotebook(folder, origin)
+		const g = checkNotebook(folder, origin, scope)
+		sources(scope, { name: 'primary', folder, origin })
 		ensure(g('remote', 'get-url', '--push', '--all', 'origin') === origin, 'Unexpected push remote')
 		g('rev-parse', '--verify', 'HEAD^{commit}')
 		return origin
@@ -173,7 +193,7 @@ export function initNotebook(input: string, apply = false, visibility = githubVi
 	ensure(!repo.endsWith('/.') && !repo.endsWith('/..'), 'Invalid repository name')
 	if (!apply) return 'Preview only. Verify ' + repo + ' with GitHub CLI and save ' + file + ' using --apply.'
 	ensure(visibility(repo) === 'private', 'Only a private GitHub repository can be connected.')
-	return locked(file, () => {
+	return locked(path.join(home, 'notebook-registration'), () => {
 		ensure(inspect() === origin, 'Origin changed during setup')
 		save(file, folder + '\n' + origin + '\n')
 		return 'Notebook connected. Run swekit notebook to check the revision.'

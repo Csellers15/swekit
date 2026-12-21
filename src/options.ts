@@ -1,3 +1,4 @@
+import { notebookState } from './sources.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { config, ensure, git, home, profile } from './core.ts'
@@ -109,7 +110,7 @@ export async function startup(host = 'codex') {
 	if (resolved.profile !== 'personal' || (resolved.project && resolved.project.ownership !== 'personal'))
 		return { resolved, update: 'Skipped outside personal workspace' }
 	let knowledge = 'Unconfigured'
-	if (fs.existsSync(path.join(home, 'notebook.txt'))) {
+	if (notebookState('personal') === 'configured') {
 		try {
 			notebook('sync')
 			knowledge = 'Current'
