@@ -201,6 +201,7 @@ launch:
 | --- | --- | --- | --- |
 | Coordinator and worker identity, directories, model and role arguments | Synthetic | Synthetic | Pending |
 | Reviewer deny rules and QA denial cases | Synthetic | Synthetic | Pending |
+| Coordinator, reporting tool, reviewer arguments and QA failure code | Pending | Local mock processes | Pending |
 | Process exit and prompt cleanup | Local process | Local process including signal exit | Pending |
 | Live accounts, hooks, settings precedence, worker messaging and completion reporting | Pending | Pending | Pending |
 | Terminal resize, interactive interrupts and multiplexers | Pending | Pending | Pending |

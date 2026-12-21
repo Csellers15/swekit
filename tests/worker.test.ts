@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { stringify } from 'yaml'
@@ -42,5 +43,47 @@ test('CLI preserves worker output, exit status and cleanup', (t) => {
 		fs.writeFileSync(file, '#!/bin/sh\nkill -TERM $$\n')
 		assert.equal(run('start').status, 143)
 		assert.deepEqual(fs.readdirSync(p('state/sessions')), [])
+		// The coordinator runs each role in a fresh process. A separate tool
+		// receives the completion event without printing the transport credential.
+		for (const folder of ['state/profiles', 'transport', 'roles', 'work/other Ω', 'work/app'])
+			fs.mkdirSync(p(folder))
+		const settings = JSON.stringify({ permissions: { deny: ['Write', 'Edit', 'Bash'] } })
+		fs.writeFileSync(p('roles/review.json'), settings)
+		fs.writeFileSync(p('transport/report'), [
+			'#!/bin/sh',
+			'test "$ORCH_TOKEN" = fixture || exit 90',
+			'echo "$ORCH_ID $ORCH_ROLE $1"'
+		].join('\n'), { mode: 0o700 })
+		const script = [
+			'#!/bin/sh',
+			'set -eu',
+			'test "$1" = --append-system-prompt-file && test -s "$2" || exit 91',
+			'test "$3" = --model && test "$4" = fixture || exit 92',
+			'test "$5" = --add-dir && test "$6" = "$(cd ../ && pwd)/other Ω" || exit 93',
+			'case "$ORCH_ROLE" in',
+			'worker) report done ;;',
+			'reviewer) test "$7" = --settings && test "$8" = ' + "'" + settings + "'" + ' || exit 94; report reviewed ;;',
+			'qa) report failed; exit 17 ;;',
+			'*) exit 95 ;;',
+			'esac'
+		].join('\n')
+		fs.writeFileSync(file, script)
+		const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+		fs.writeFileSync(p('state/profiles/work.yaml'), stringify({ launch: {
+			executableSha256: digest(script), models: ['fixture'], directories: [p('work/other Ω')],
+			required: ['ORCH_ID', 'ORCH_ROLE'], credentials: ['ORCH_TOKEN'], tools: [p('transport')],
+			settings: { file: p('roles/review.json'), sha256: digest(settings) }
+		} }))
+		for (const [role, status, code] of [['worker', 'done', 0], ['reviewer', 'reviewed', 0], ['qa', 'failed', 17]] as const) {
+			const args = ['--model=fixture', '--add-dir', p('work/other Ω')]
+			if (role === 'reviewer') args.push('--settings', p('roles/review.json'))
+			const child = spawnSync(process.execPath, [cli, 'start', '--', ...args], {
+				cwd: p('work/app'), encoding: 'utf8', timeout: 15000,
+				env: { PATH: p('bin'), SWEKIT_HOME: p('state'), ORCH_ID: 'group', ORCH_ROLE: role, ORCH_TOKEN: 'fixture' }
+			})
+			assert.equal(child.status, code, child.stderr)
+			assert.equal(child.stdout, 'group ' + role + ' ' + status + '\n')
+			assert.deepEqual(fs.readdirSync(p('state/sessions')), [])
+		}
 	}
 })

@@ -398,6 +398,7 @@ launch:
 | --- | --- | --- | --- |
 | Coordinator and worker identity, directories, model and role arguments | Synthetic | Synthetic | Pending |
 | Reviewer deny rules and QA denial cases | Synthetic | Synthetic | Pending |
+| Coordinator, reporting tool, reviewer arguments and QA failure code | Pending | Local mock processes | Pending |
 | Process exit and prompt cleanup | Local process | Local process including signal exit | Pending |
 | Live accounts, hooks, settings precedence, worker messaging and completion reporting | Pending | Pending | Pending |
 | Terminal resize, interactive interrupts and multiplexers | Pending | Pending | Pending |
@@ -1884,6 +1885,10 @@ GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient 
 
 - #19–20 · VERIFICATION · Profile-specific primary notebooks and read-only sources. Verify separate accounts and live private fast-forward behavior only on approved hosts.
 - #21–22 · VERIFICATION · Reviewed cross-clone handoff and local lesson lifecycle. No automatic publishing or rule changes. Review synthetic results before adoption.
+
+#### Local integration evidence
+
+Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Linux additionally runs a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy, account and terminal checks open. Roll back to the previous CLI before removing optional private settings.
 
 #### Verification follow-up
 

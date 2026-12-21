@@ -32,6 +32,10 @@ GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient 
 - #19–20 · VERIFICATION · Profile-specific primary notebooks and read-only sources. Verify separate accounts and live private fast-forward behavior only on approved hosts.
 - #21–22 · VERIFICATION · Reviewed cross-clone handoff and local lesson lifecycle. No automatic publishing or rule changes. Review synthetic results before adoption.
 
+## Local integration evidence
+
+Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Linux additionally runs a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy, account and terminal checks open. Roll back to the previous CLI before removing optional private settings.
+
 ## Verification follow-up
 
 The release targets Windows and Linux. The independent review covered the release candidate, including personal note isolation, repository ownership and upgrade safety. The published bundle upgraded an enrolled Codex installation. A second sync confirmed the same version and a current notebook. Run the optional macOS verification separately. Keep CI manual.
