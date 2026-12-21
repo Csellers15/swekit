@@ -56,8 +56,9 @@ export function settings(override?: string) {
 			ensure(!override || file !== path.resolve(override), 'Missing override')
 			continue
 		}
-		const { communication: preferences, ...opts } = config(file, 'options') as {
+		const { communication: preferences, instructions: _private, ...opts } = config(file, trusted ? 'trusted-options' : 'options') as {
 			communication?: Partial<Communication>
+			instructions?: unknown
 		}
 		// Communication is a user preference. A directory named "task" has no override authority.
 		if (preferences && (trusted || task)) {

@@ -13,6 +13,8 @@
 | SK-08 | COMPLETE | Release verification |
 | SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
 | SK-10 | COMPLETE | Opt-in terminal routing by workspace. Personal selects Codex. Work selects Claude with optional private instructions. Live macOS and Claude verification pending. |
+| SK-11 | VERIFICATION | Explicit personal exception under a named work root. Independent review identified redirected Git contexts. Regression tests cover the fix. |
+| SK-12 | VERIFICATION | Native instruction rendering and work role composition. Live host integration pending. |
 
 ## Communication preferences
 

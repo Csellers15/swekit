@@ -69,22 +69,76 @@ export function config(file: string, schema: string) {
 		throw Error('Invalid YAML in ' + file)
 	}
 	const ajv = new Ajv()
-	ensure(ajv.validate(JSON.parse(asset('schemas/' + schema + '.json')), data), ajv.errorsText())
+	const trusted = schema === 'trusted-options'
+	const definition = JSON.parse(asset('schemas/' + (trusted ? 'options' : schema) + '.json'))
+	if (trusted) definition.properties.instructions = JSON.parse(asset('schemas/instructions.json'))
+	ensure(ajv.validate(definition, data), ajv.errorsText())
 	return data
 }
+
+type ProfileBinding = string | { profile: 'personal', overrideWorkRoot: string }
+
+export function profileBindings() {
+	const bindings = config(path.join(home, 'profiles.yaml'), 'profiles') as Record<string, ProfileBinding>
+	for (const base of Object.keys(bindings)) ensure(path.isAbsolute(base), 'Profile roots must be absolute')
+	return bindings
+}
+
+export function contains(base: string, folder: string) {
+	const rel = path.relative(base, folder)
+	return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
+}
+
+function selectProfile(actual: string) {
+	const matches = []
+	for (const [base, value] of Object.entries(profileBindings())) {
+		if (!fs.existsSync(base)) continue
+		const real = fs.realpathSync(base)
+		if (contains(real, actual)) matches.push({ base, real, value })
+	}
+	const child = matches.find(({ value }) => typeof value === 'object')
+	if (!child) {
+		const label = matches[0]?.value
+		return typeof label === 'string' && matches.every(({ value }) => value === label)
+			? label : 'restricted'
+	}
+
+	// Approve one specific pair, never a general "deepest path wins" policy.
+	const parent = matches.find(({ value }) => value === 'work')
+	if (matches.length !== 2 || !parent || typeof child.value === 'string' ||
+		child.value.overrideWorkRoot !== parent.base) return 'restricted'
+	if (path.relative(parent.base, parent.real) || path.relative(child.base, child.real) ||
+		!contains(parent.real, child.real) || !path.relative(parent.real, child.real)) return 'restricted'
+
+	// A shell can redirect Git independently of the working directory.
+	if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+		'GIT_ALTERNATE_OBJECT_DIRECTORIES'].some((key) => process.env[key] !== undefined)) return 'restricted'
+
+	// A work checkout above the exception could supply Git context to a personal session.
+	for (let dir = path.dirname(child.real); ; dir = path.dirname(dir)) {
+		if (fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) return 'restricted'
+		if (path.dirname(dir) === dir) break
+	}
+	// A linked checkout or submodule may belong to a different profile.
+	// Only ordinary, self-contained repositories qualify for the nested exception.
+	for (let dir = actual; ; dir = path.dirname(dir)) {
+		const dot = path.join(dir, '.git')
+		const stat = fs.lstatSync(dot, { throwIfNoEntry: false })
+		if (stat && (!stat.isDirectory() || stat.isSymbolicLink() ||
+			fs.lstatSync(path.join(dot, 'commondir'), { throwIfNoEntry: false }))) return 'restricted'
+		if (!path.relative(child.real, dir)) break
+		if (path.dirname(dir) === dir) return 'restricted'
+	}
+	return child.value.profile
+}
+
 export function profile(cwd = process.cwd()) {
-	const file = path.join(home, 'profiles.yaml')
-	if (!fs.existsSync(file)) return 'restricted'
-	const bindings = config(file, 'profiles') as Record<string, string>
+	if (!fs.existsSync(path.join(home, 'profiles.yaml'))) return 'restricted'
 	const actual = fs.realpathSync(cwd)
-	const matches = Object.entries(bindings).filter(([base]) => {
-		ensure(path.isAbsolute(base), 'Profile roots must be absolute')
-		if (!fs.existsSync(base)) return false
-		const rel = path.relative(fs.realpathSync(base), actual)
-		return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
-	})
-	if (new Set(matches.map((x) => x[1])).size !== 1) return 'restricted'
-	const selected = matches[0][1]
+	const selected = selectProfile(actual)
+	// An inherited launch profile can only narrow access, never grant it.
+	const session = process.env.SWEKIT_SESSION_PROFILE
+	if (session !== undefined && session !== selected) return 'restricted'
 	if (selected === 'personal') {
 		let folder = actual
 		for (;;) {
@@ -95,6 +149,37 @@ export function profile(cwd = process.cwd()) {
 			}
 			if (path.dirname(folder) === folder) break
 			folder = path.dirname(folder)
+		}
+	}
+	return selected
+}
+
+// Classifying a folder does not grant permission to launch across its descendants.
+export function launchProfile() {
+	const selected = profile()
+	ensure(selected === 'personal' || selected === 'work',
+		'Unsupported or restricted workspace. Check the absolute roots in profiles.yaml.')
+	let scope = fs.realpathSync(process.cwd())
+	let foundRepo = false
+	for (let dir = scope; ; dir = path.dirname(dir)) {
+		if (!foundRepo && fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) {
+			scope = dir
+			foundRepo = true
+		}
+		const file = path.join(dir, '.ai', 'project.yaml')
+		if (fs.existsSync(file)) {
+			const project = config(file, 'project') as { ownership: string }
+			ensure(project.ownership === selected, 'Project ownership conflicts with the workspace profile.')
+		}
+		if (dir === path.dirname(dir)) break
+	}
+	for (const [base, binding] of Object.entries(profileBindings())) {
+		if (binding === selected) continue
+		const roots = [base]
+		if (fs.existsSync(base)) roots.push(fs.realpathSync(base))
+		for (const root of roots) {
+			ensure(!contains(scope, root) || !path.relative(scope, root),
+				'Cannot launch from a mixed workspace. Choose a single-profile project.')
 		}
 	}
 	return selected

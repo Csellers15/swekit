@@ -1,5 +1,9 @@
 # Change history
 
+## Unreleased
+
+- Support explicit personal subfolders under work roots and compose approved Claude roles for existing launchers.
+
 ## 1.0.1
 
 - Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.

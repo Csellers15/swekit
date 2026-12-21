@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { instructions } from './instructions.ts'
 import { start } from './start.ts'
 import { initNotebook } from './sync.ts'
 import fs from 'node:fs'
@@ -14,9 +15,10 @@ async function main([cmd = 'help', ...args]: string[]) {
 		return (
 			'SWEKit ' +
 			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nstart [--dry-run|--check]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
+			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
 			Object.keys(tools).join(' | ')
 		)
+	if (cmd === 'instructions') return instructions(args)
 	if (cmd === 'start') return start(args)
 	if (cmd === 'knowledge') {
 		const usage = 'swekit knowledge init [PATH] [--apply]'

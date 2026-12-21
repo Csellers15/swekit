@@ -125,6 +125,35 @@ For work, use a company-approved installation of Claude Code supporting `--appen
 
 Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. No work knowledge sync or automatic routing for desktop apps is included.
 
+### Keep an existing launcher
+
+Use `swekit instructions render claude` or `swekit instructions render codex` to print only the public methodology. This is equivalent to `preview`. Keep native skills, hooks, authentication, permissions and session management in the existing launcher. Use `swekit native claude preview` to inspect optional namespaced skills.
+
+#### Compose a Claude role
+
+From a single work project, add an approved directory of standalone Markdown files to the private `SWEKIT_HOME/profiles/work.yaml`. The default home is `~/.swekit`. Keep approved directories outside SWEKit home, mapped workspaces and repositories. Treat anyone who can edit these files as a trusted instruction author.
+
+```yaml
+instructions:
+  roleRoots:
+    - /example/private/roles
+```
+
+Use an absolute local path. Project options cannot grant this permission. Preview first, then choose a fresh output name for each concurrent session.
+
+```sh
+role="/example/private/roles/review.md"
+output="${SWEKIT_HOME:-$HOME/.swekit}/sessions/work/review-01.md"
+swekit instructions compose claude --role "$role" --output "$output" --dry-run
+swekit instructions compose claude --role "$role" --output "$output"
+```
+
+Only after a successful write, give that file to the existing launcher's single `--append-system-prompt-file` argument. Do not also inject the originals. Composition includes core rules, work guidance, optional `profiles/work.md` and the optional role in that order. Neither command starts an assistant. Composition reports only source presence, size and write status. It cannot verify native policy, prompt snapshots, account selection or hooks. Use a fresh session for changed instructions.
+
+Each private input must be a regular UTF-8 file up to 32 KiB. The combined SWEKit budget is 64 KiB. Use self-contained prose. Common imports, relative references, duplicate SWEKit headers and identical role and profile inputs are rejected. These checks cannot detect every semantic conflict. Keep the output directory private. Use a new Markdown file directly under `SWEKIT_HOME/sessions/work`. Existing files are never overwritten. The caller owns the result and should remove it on exit or launch failure, and inspect leftovers after a crash. To roll back, revert the launcher argument and remove the role approval.
+
+Unlike `swekit start`, native composition does not launch or constrain child processes. An external launcher must propagate `SWEKIT_SESSION_PROFILE=work` to cooperating SWEKit commands to keep work restrictions across directory changes. This cannot enforce filesystem isolation. Never use a shared account as a substitute for required OS isolation.
+
 ### Context and permissions
 
 Copy [this example](full-guide.md#profile-bindings) into a private SWEKIT_HOME/profiles.yaml and replace its keys with actual absolute directory roots. The default home is ~/.swekit. Personal, work, client, open-source, sandbox and restricted bindings are supported. Missing or conflicting bindings are restricted. Keep unrelated environments separate at the account or filesystem level.
@@ -168,6 +197,23 @@ For one task, ask “Give me the detailed version for this task.” Or supply a 
 **Detailed example** — Trailing spaces made the search miss exact matches. The fix trims the query before comparison and preserves spaces between words. All 12 unit tests passed, including the new trailing-space case. The test server was offline, so the browser interaction is still unverified.
 
 Both styles preserve failed or skipped checks, material risks and required approvals. Testing, review, permissions and safety rules stay in force. Write documentation at the depth its audience needs.
+
+#### Personal folder inside a work directory
+
+Use this exception only when the work root groups independent projects. In the private `profiles.yaml`, name the exact work key that the personal folder may override.
+
+```yaml
+"/example/projects": work
+"/example/projects/individual":
+  profile: personal
+  overrideWorkRoot: "/example/projects"
+```
+
+Use real absolute paths. Only these two bindings may match the personal subtree. A plain `personal` label still conflicts with `work`. Missing or mismatched parents, linked roots, additional matches, an enclosing Git checkout above the personal folder or nonpersonal project ownership block the exception. Malformed configuration stops resolution. Git environment overrides, linked worktrees and submodules with redirected Git metadata are restricted within a nested personal exception. Use a standalone clone there. Launch and composition reject a directory or enclosing repository that spans conflicting mapped roots. Launch from an individual project instead.
+
+Check `swekit profile` and `swekit start --dry-run` inside the child and a work sibling. Expect personal/Codex and work/Claude respectively. To revoke personal access and keep the child restricted, replace its object with the plain `personal` label. Removing the child entry instead makes it inherit work.
+
+Notebook access still requires both the caller and notebook to resolve as personal. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. This exception adds no work notebook or filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
 
 ### A task from brief to verification
 
