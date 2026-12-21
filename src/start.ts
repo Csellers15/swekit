@@ -2,24 +2,42 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { ensure, home, launchProfile, profileBindings, safe } from './core.ts'
+import { ensure, home, LaunchError, launchProfile, profileBindings, safe } from './core.ts'
 import { managed } from './install.ts'
 import { workInstructions } from './instructions.ts'
 
 type Host = 'codex' | 'claude'
 
-function route() {
-	const selected = launchProfile()
-	const assistant: Host = selected === 'personal' ? 'codex' : 'claude'
-	const instruction = assistant === 'claude' ? workInstructions() : undefined
-	const plan = {
-		profile: selected, assistant,
-		core: assistant === 'codex' ? 'managed AGENTS.md' : 'session prompt file',
-		extraRules: !!instruction?.extension,
-		notebook: selected === 'work' ? 'disabled' :
-			fs.existsSync(path.join(home, 'notebook.txt')) ? 'configured' : 'unconfigured'
+type Support = 'supported' | 'limited' | 'version-dependent' | 'unsupported'
+type Capability = 'interactive' | 'version' | 'promptFile' | 'environment' | 'resume'
+type Request = { mode: 'interactive' | 'version' | 'preview', required: readonly string[] }
+type Runner = (host: Host, args: string[], file: string, env: NodeJS.ProcessEnv) => number
+type Adapter = {
+	assistant: Host
+	core: string
+	capabilities: Record<Capability, Support>
+	instructions: () => ReturnType<typeof workInstructions> | undefined
+}
+
+const adapters: Record<'personal' | 'work', Adapter> = {
+	personal: {
+		assistant: 'codex', core: 'managed AGENTS.md',
+		capabilities: { interactive: 'supported', version: 'supported', promptFile: 'unsupported',
+			environment: 'limited', resume: 'unsupported' },
+		instructions: () => undefined
+	},
+	work: {
+		assistant: 'claude', core: 'session prompt file',
+		capabilities: { interactive: 'supported', version: 'supported', promptFile: 'version-dependent',
+			environment: 'limited', resume: 'unsupported' },
+		instructions: () => workInstructions()
 	}
-	return { plan, instruction }
+}
+
+function parseRequest(args: string[], required: readonly string[]): Request {
+	ensure(!args.length || (args.length === 1 && ['--dry-run', '--check'].includes(args[0])),
+		'Usage: swekit start [--dry-run|--check]')
+	return { mode: !args.length ? 'interactive' : args[0] === '--check' ? 'version' : 'preview', required }
 }
 
 function trustedDirectories(search: string) {
@@ -39,7 +57,7 @@ function trustedDirectories(search: string) {
 	return { dirs, outside }
 }
 
-export function executable(host: Host, search: string) {
+function findExecutable(host: Host, search: string) {
 	const name = process.platform === 'win32' ? host + '.exe' : host
 	const { dirs, outside } = trustedDirectories(search)
 	for (const dir of dirs) {
@@ -49,7 +67,12 @@ export function executable(host: Host, search: string) {
 			if (fs.statSync(file).isFile() && outside(fs.realpathSync.native(file))) return file
 		} catch { continue }
 	}
-	throw Error('Cannot find ' + name + ' outside workspace roots on PATH.')
+}
+
+export function executable(host: Host, search: string) {
+	const file = findExecutable(host, search)
+	ensure(file, 'Cannot find ' + host + ' outside workspace roots on PATH.')
+	return file
 }
 
 export function childEnvironment(host: Host, source: NodeJS.ProcessEnv) {
@@ -65,52 +88,98 @@ export function childEnvironment(host: Host, source: NodeJS.ProcessEnv) {
 		safe(env.CLAUDE_CONFIG_DIR)
 	}
 	env.SWEKIT_SESSION_PROFILE = host === 'claude' ? 'work' : 'personal'
-	delete env.Path
+	for (const key of Object.keys(env))
+		if (/^(path|swekit_session_profile)$/i.test(key) && key !== 'SWEKIT_SESSION_PROFILE') delete env[key]
 	env.PATH = trustedDirectories(source.PATH || '').dirs.join(path.delimiter)
 	return env
 }
 
-function invoke(host: Host, args: string[]) {
-	const env = childEnvironment(host, process.env)
-	const file = executable(host, env.PATH || '')
+const invoke: Runner = (_host, args, file, env) => {
 	const child = spawnSync(file, args, { stdio: 'inherit', shell: false, env })
-	if (child.error) throw child.error
+	if (child.error) throw Error('Could not start the selected assistant.')
 	return child.status ?? 1
 }
 
-export function start(args: string[], launch = invoke) {
-	ensure(!args.length || (args.length === 1 && ['--dry-run', '--check'].includes(args[0])),
-		'Usage: swekit start [--dry-run|--check]')
-	const { plan, instruction } = route()
-	if (args[0] === '--dry-run') return plan
-	if (plan.assistant === 'codex') {
+function managedRules(host: Host) {
+	if (host !== 'codex') return 'not-applicable'
+	try {
 		const state = managed('doctor', 'codex')
-		ensure(typeof state === 'object' && state.installed && !state.override,
-			'Check the managed Codex installation with swekit doctor codex before starting.')
-		if (!state.current) console.error('Using verified managed Codex rules from a different release.')
+		if (typeof state !== 'object' || !state.installed) return 'missing'
+		if (state.override) return 'overridden'
+		return state.current ? 'current' : 'different-release'
+	} catch { return 'unverified' }
+}
+
+function planLaunch(request: Request) {
+	const profile = launchProfile()
+	const adapter = adapters[profile]
+	const { assistant, core, capabilities } = adapter
+	for (const key of request.required) {
+		if (!Object.hasOwn(capabilities, key) || capabilities[key as Capability] !== 'supported')
+			throw new LaunchError('Required capability is unknown or not fully supported.')
 	}
-	if (args[0] === '--check') {
-		ensure(launch(plan.assistant, ['--version']) === 0, 'Assistant version check failed.')
-		return plan
+	const instruction = adapter.instructions()
+	const env = childEnvironment(assistant, process.env)
+	const file = findExecutable(assistant, env.PATH || '')
+	const rules = managedRules(assistant)
+	const summary = {
+		profile, assistant, core, capabilities: { ...capabilities },
+		executable: file ? 'found' : 'missing', managedRules: rules,
+		extraRules: !!instruction?.extension,
+		notebook: profile === 'work' ? 'disabled' :
+			fs.existsSync(path.join(home, 'notebook.txt')) ? 'configured' : 'unconfigured'
 	}
-	if (plan.assistant === 'codex') {
-		ensure(launch('codex', []) === 0, 'Codex exited unsuccessfully.')
-		return 'Codex session ended.'
+
+	// Execution data stays in the closure. Only the allowlisted summary reaches the CLI.
+	function execute(run: Runner) {
+		if (request.mode === 'preview') return summary
+		ensure(rules === 'not-applicable' || rules === 'current' || rules === 'different-release',
+			'Check for missing, edited or overridden instructions with swekit doctor codex before starting Codex.')
+		ensure(file, 'Cannot find ' + assistant + ' outside workspace roots on PATH.')
+		if (rules === 'different-release') console.error('Using verified managed Codex rules from a different release.')
+		if (request.mode === 'version') {
+			ensure(run(assistant, ['--version'], file, env) === 0, 'Assistant version check failed.')
+			return summary
+		}
+		if (assistant === 'codex') {
+			ensure(run(assistant, [], file, env) === 0, 'Codex exited unsuccessfully.')
+			return 'Codex session ended.'
+		}
+		ensure(instruction, 'Missing Claude instructions')
+		return withPrompt(instruction.text, (prompt) => {
+			ensure(run(assistant, ['--append-system-prompt-file', prompt], file, env) === 0,
+				'Claude exited unsuccessfully.')
+			return 'Claude session ended.'
+		})
 	}
+	return execute
+}
+
+function withPrompt(text: string, launch: (file: string) => string) {
 	const prompt = path.join(home, 'sessions', randomUUID() + '.md')
-	ensure(instruction, 'Missing Claude instructions')
 	safe(prompt)
 	fs.mkdirSync(path.dirname(prompt), { recursive: true, mode: 0o700 })
 	const fd = fs.openSync(prompt, 'wx', 0o600)
 	try {
 		try {
-			fs.writeFileSync(fd, instruction.text)
+			fs.writeFileSync(fd, text)
 		} finally {
 			fs.closeSync(fd)
 		}
-		ensure(launch('claude', ['--append-system-prompt-file', prompt]) === 0, 'Claude exited unsuccessfully.')
-		return 'Claude session ended.'
+		return launch(prompt)
 	} finally {
 		fs.unlinkSync(prompt)
 	}
+}
+
+export function start(args: string[], launch: Runner = invoke, required: readonly string[] = []) {
+	const request = parseRequest(args, required)
+	let execute
+	try {
+		execute = planLaunch(request)
+	} catch (error) {
+		if (error instanceof LaunchError) throw error
+		throw Error('Launch blocked. Check profile settings, private instructions and linked paths.')
+	}
+	return execute(launch)
 }

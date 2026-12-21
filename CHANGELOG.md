@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Share launch validation across preview, assistant checks and interactive sessions. Preview reports executable availability and provider capabilities.
 - Support explicit personal subfolders under work roots and compose approved Claude roles for existing launchers.
 
 ## 1.0.1

@@ -14,6 +14,10 @@ swekit start
 
 The preview resolves the current directory without launching anything or printing private rules. Check invokes only the selected executable with `--version` and verifies managed Codex instructions on the personal route. Start opens the interactive assistant in the current directory. Use a trusted absolute PATH entry with a native executable. Windows needs an exe, not a shell shim.
 
+Preview, check and interactive launch share one plan. Preview reports whether the executable was found and whether managed Codex rules are current. Missing executables or missing, edited or overridden Codex rules block check and launch. A different verified release produces a warning. Preview does not print command paths, environment values or private instructions.
+
+Capability labels describe the adapter. `supported` means SWEKit implements the operation. `limited` indicates a filtered environment. `version-dependent` means the installed Claude CLI must support prompt files. `unsupported` means the adapter cannot provide that feature. Only fully supported capabilities can be required. A version check does not verify authentication or feature support.
+
 Example private bindings in `~/.swekit/profiles.yaml` follow. Substitute real absolute paths and preserve any existing bindings. Leave out Work on a personal-only machine.
 
 ```yaml
@@ -117,7 +121,7 @@ Use this exception only when the work root groups independent projects. In the p
   overrideWorkRoot: "/example/projects"
 ```
 
-Use real absolute paths. Only these two bindings may match the personal subtree. A plain `personal` label still conflicts with `work`. Missing or mismatched parents, linked roots, additional matches, an enclosing Git checkout above the personal folder or nonpersonal project ownership block the exception. Malformed configuration stops resolution. Git environment overrides, linked worktrees and submodules with redirected Git metadata are restricted within a nested personal exception. Use a standalone clone there. Launch and composition reject a directory or enclosing repository that spans conflicting mapped roots. Launch from an individual project instead.
+Use real absolute paths. Only these two bindings may match the personal subtree. A plain `personal` label still conflicts with `work`. Missing or mismatched parents, linked roots, additional matches, an enclosing Git checkout above the personal folder or nonpersonal project ownership block the exception. Malformed configuration stops resolution. Git environment overrides, linked worktrees and submodules with redirected Git metadata are restricted within a nested personal exception. Use a standalone clone there. With nested overrides configured, work checkouts must keep Git metadata in work roots and avoid Git environment redirects. Launch and composition reject a directory or enclosing repository that spans conflicting mapped roots. Launch from an individual project instead.
 
 Check `swekit profile` and `swekit start --dry-run` inside the child and a work sibling. Expect personal/Codex and work/Claude respectively. To revoke personal access and keep the child restricted, replace its object with the plain `personal` label. Removing the child entry instead makes it inherit work.
 

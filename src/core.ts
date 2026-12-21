@@ -195,10 +195,16 @@ export function profile(cwd = process.cwd()) {
 	return selected
 }
 
+// These errors are safe to display. Never include input values or paths.
+export class LaunchError extends Error {}
+function requireWorkspace(ok: unknown, message: string): asserts ok {
+	if (!ok) throw new LaunchError(message)
+}
+
 // Classifying a folder does not grant permission to launch across its descendants.
 export function launchProfile() {
 	const selected = profile()
-	ensure(selected === 'personal' || selected === 'work',
+	requireWorkspace(selected === 'personal' || selected === 'work',
 		'Unsupported or restricted workspace. Check the absolute roots in profiles.yaml.')
 	let scope = fs.realpathSync(process.cwd())
 	let foundRepo = false
@@ -210,7 +216,7 @@ export function launchProfile() {
 		const file = path.join(dir, '.ai', 'project.yaml')
 		if (fs.existsSync(file)) {
 			const project = config(file, 'project') as { ownership: string }
-			ensure(project.ownership === selected, 'Project ownership conflicts with the workspace profile.')
+			requireWorkspace(project.ownership === selected, 'Project ownership conflicts with the workspace profile.')
 		}
 		if (dir === path.dirname(dir)) break
 	}
@@ -219,7 +225,7 @@ export function launchProfile() {
 		const roots = [base]
 		if (fs.existsSync(base)) roots.push(fs.realpathSync(base))
 		for (const root of roots) {
-			ensure(!contains(scope, root) || !path.relative(scope, root),
+			requireWorkspace(!contains(scope, root) || !path.relative(scope, root),
 				'Cannot launch from a mixed workspace. Choose a single-profile project.')
 		}
 	}
