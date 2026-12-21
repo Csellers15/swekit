@@ -1,0 +1,94 @@
+{
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"host": {
+			"enum": [
+				"inherit",
+				"default"
+			]
+		},
+		"executableSha256": {
+			"type": "string",
+			"pattern": "^[a-f0-9]{64}$"
+		},
+		"models": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$"
+			},
+			"maxItems": 12,
+			"uniqueItems": true
+		},
+		"directories": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"maxLength": 4096
+			},
+			"maxItems": 8,
+			"uniqueItems": true
+		},
+		"tools": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"maxLength": 4096
+			},
+			"maxItems": 12,
+			"uniqueItems": true
+		},
+		"required": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"ORCH_ID",
+					"ORCH_ROLE",
+					"ORCH_CHANNEL",
+					"ORCH_TASK",
+					"ORCH_WORKER",
+					"ORCH_TEAM"
+				]
+			},
+			"maxItems": 12,
+			"uniqueItems": true
+		},
+		"credentials": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"ORCH_TOKEN",
+					"ORCH_CHANNEL_TOKEN"
+				]
+			},
+			"maxItems": 12,
+			"uniqueItems": true
+		},
+		"settings": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 4096
+				},
+				"sha256": {
+					"type": "string",
+					"pattern": "^[a-f0-9]{64}$"
+				}
+			},
+			"required": [
+				"file",
+				"sha256"
+			]
+		},
+		"sessions": {
+			"type": "boolean"
+		}
+	},
+	"required": []
+}

@@ -25,6 +25,8 @@ GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient 
 - SK-11 (#7) and SK-12 (#8) now include regression coverage for reverse worktree links and home-relative imports. Verify real host behavior before release.
 - SK-13 (#9) is in verification. Shared provider planning covers preview, version check and interactive launch. Test with approved native installations before claiming host compatibility. Keep native configuration inheritance (#10) opt-in in a separate change.
 
+- #10–18 · VERIFICATION · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
+
 ## Verification follow-up
 
 The release targets Windows and Linux. The independent review covered the release candidate, including personal note isolation, repository ownership and upgrade safety. The published bundle upgraded an enrolled Codex installation. A second sync confirmed the same version and a current notebook. Run the optional macOS verification separately. Keep CI manual.

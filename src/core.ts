@@ -71,7 +71,8 @@ export function config(file: string, schema: string) {
 	const ajv = new Ajv()
 	const trusted = schema === 'trusted-options'
 	const definition = JSON.parse(asset('schemas/' + (trusted ? 'options' : schema) + '.json'))
-	if (trusted) definition.properties.instructions = JSON.parse(asset('schemas/instructions.json'))
+	if (trusted) for (const name of ['instructions', 'launch'])
+		definition.properties[name] = JSON.parse(asset('schemas/' + name + '.json'))
 	ensure(ajv.validate(definition, data), ajv.errorsText())
 	return data
 }
@@ -202,14 +203,19 @@ function requireWorkspace(ok: unknown, message: string): asserts ok {
 }
 
 // Classifying a folder does not grant permission to launch across its descendants.
-export function launchProfile() {
-	const selected = profile()
+export function launchProfile(cwd = process.cwd(), strict = false) {
+	const selected = profile(cwd)
 	requireWorkspace(selected === 'personal' || selected === 'work',
 		'Unsupported or restricted workspace. Check the absolute roots in profiles.yaml.')
-	let scope = fs.realpathSync(process.cwd())
+	if (strict) requireWorkspace(!redirectedGit(), 'Redirected Git environment.')
+	let scope = fs.realpathSync(cwd)
 	let foundRepo = false
 	for (let dir = scope; ; dir = path.dirname(dir)) {
 		if (!foundRepo && fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) {
+			const dot = path.join(dir, '.git')
+			if (strict) requireWorkspace(fs.lstatSync(dot).isDirectory() &&
+				!fs.existsSync(path.join(dot, 'commondir')) && profile(dir) === selected,
+				'Use a standalone checkout within your profile.')
 			scope = dir
 			foundRepo = true
 		}

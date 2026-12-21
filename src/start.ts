@@ -1,3 +1,6 @@
+import { worker } from './worker.ts'
+import { exclusive, sessionPlan, type Session } from './session-binding.ts'
+import { configureChild, launchPolicy, providerArgs } from './launch-policy.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -10,8 +13,8 @@ type Host = 'codex' | 'claude'
 
 type Support = 'supported' | 'limited' | 'version-dependent' | 'unsupported'
 type Capability = 'interactive' | 'version' | 'promptFile' | 'environment' | 'resume'
-type Request = { mode: 'interactive' | 'version' | 'preview', required: readonly string[] }
-type Runner = (host: Host, args: string[], file: string, env: NodeJS.ProcessEnv) => number
+type Request = { session?: Session, args: string[], mode: 'interactive' | 'version' | 'preview', required: readonly string[] }
+type Runner = (host: Host, args: string[], file: string, env: NodeJS.ProcessEnv) => number | Promise<number>
 type Adapter = {
 	assistant: Host
 	core: string
@@ -35,9 +38,19 @@ const adapters: Record<'personal' | 'work', Adapter> = {
 }
 
 function parseRequest(args: string[], required: readonly string[]): Request {
-	ensure(!args.length || (args.length === 1 && ['--dry-run', '--check'].includes(args[0])),
-		'Usage: swekit start [--dry-run|--check]')
-	return { mode: !args.length ? 'interactive' : args[0] === '--check' ? 'version' : 'preview', required }
+	const split = args.indexOf('--')
+	const flags = args.slice(0, split < 0 ? args.length : split)
+	let session: Session | undefined
+	if (flags.length >= 2 && ['--new-session', '--resume'].includes(flags.at(-2)!)) {
+		const label = flags.pop()!
+		ensure(/^[a-z][a-z0-9-]{0,31}$/.test(label), 'Invalid session label')
+		session = { label, action: flags.pop() === '--resume' ? 'resume' : 'new' }
+	}
+	ensure((split < 0 || split < args.length - 1) &&
+		(!flags.length || (flags.length === 1 && ['--dry-run', '--check'].includes(flags[0]))),
+		'Usage: swekit start [--dry-run|--check] [-- PROVIDER_ARGS]')
+	return { mode: !flags.length ? 'interactive' : flags[0] === '--check' ? 'version' : 'preview',
+		required, session, args: split < 0 ? [] : args.slice(split + 1) }
 }
 
 function trustedDirectories(search: string) {
@@ -121,9 +134,24 @@ function planLaunch(request: Request) {
 	const instruction = adapter.instructions()
 	const env = childEnvironment(assistant, process.env)
 	const file = findExecutable(assistant, env.PATH || '')
+	const policy = launchPolicy(profile)
+	const provider = providerArgs(policy, profile, file, request.args)
+	configureChild(policy, env, assistant)
 	const rules = managedRules(assistant)
+	function bind() {
+		if (!request.session) return
+		ensure(policy.sessions && assistant === 'claude' && policy.host !== 'inherit' && file &&
+			request.mode !== 'version' && env.CLAUDE_CONFIG_DIR, 'Unsupported resume policy')
+		return sessionPlan(request.session, [...provider.roots, env.CLAUDE_CONFIG_DIR],
+			[assistant, profile, file, policy, provider.args, instruction?.text, policy.required?.map((name) => env[name])])
+	}
+	const session = bind()
 	const summary = {
-		profile, assistant, core, capabilities: { ...capabilities },
+		providerIdentity: policy.executableSha256 ? 'verified' : 'unverified',
+		sources: { instructions: core, roleSettings: provider.args.includes('--settings'), model: provider.args.includes('--model') },
+		profile, assistant, core, host: policy.host ?? 'default', directories: provider.roots.length,
+		environment: { required: policy.required?.length ?? 0, credentials: !!policy.credentials?.length },
+		capabilities: { ...capabilities, resume: policy.sessions && assistant === 'claude' && policy.host !== 'inherit' ? 'limited' : 'unsupported' },
 		executable: file ? 'found' : 'missing', managedRules: rules,
 		extraRules: !!instruction?.extension,
 		notebook: profile === 'work' ? 'disabled' :
@@ -138,48 +166,90 @@ function planLaunch(request: Request) {
 		ensure(file, 'Cannot find ' + assistant + ' outside workspace roots on PATH.')
 		if (rules === 'different-release') console.error('Using verified managed Codex rules from a different release.')
 		if (request.mode === 'version') {
+			for (const key of policy.credentials ?? []) delete env[key]
 			ensure(run(assistant, ['--version'], file, env) === 0, 'Assistant version check failed.')
 			return summary
 		}
-		if (assistant === 'codex') {
-			ensure(run(assistant, [], file, env) === 0, 'Codex exited unsuccessfully.')
-			return 'Codex session ended.'
+		function interactive(binding: ReturnType<typeof bind>) {
+			const args = [...provider.args, ...binding?.argv ?? []]
+			function finish(code: number) {
+				if (code === 0) binding?.complete?.()
+				return code
+			}
+			const launch = (prompt?: string) => {
+				const argv = prompt ? ['--append-system-prompt-file', prompt, ...args] : args
+				const result = run(assistant, argv, file!, env)
+				if (result instanceof Promise) return result.then(finish)
+				ensure(finish(result) === 0, 'Assistant exited unsuccessfully.')
+				return assistant === 'claude' ? 'Claude session ended.' : 'Codex session ended.'
+			}
+			return instruction ? withPrompt(instruction.text, launch) : launch()
 		}
-		ensure(instruction, 'Missing Claude instructions')
-		return withPrompt(instruction.text, (prompt) => {
-			ensure(run(assistant, ['--append-system-prompt-file', prompt], file, env) === 0,
-				'Claude exited unsuccessfully.')
-			return 'Claude session ended.'
-		})
+		return session ? exclusive(session.record, () => interactive(bind())) : interactive(undefined)
 	}
 	return execute
 }
 
-function withPrompt(text: string, launch: (file: string) => string) {
+function withPrompt(text: string, launch: (file: string) => string | Promise<number>) {
 	const prompt = path.join(home, 'sessions', randomUUID() + '.md')
 	safe(prompt)
 	fs.mkdirSync(path.dirname(prompt), { recursive: true, mode: 0o700 })
 	const fd = fs.openSync(prompt, 'wx', 0o600)
+	const original = fs.fstatSync(fd, { bigint: true })
+	function cleanup() {
+		safe(prompt)
+		const current = fs.lstatSync(prompt, { bigint: true, throwIfNoEntry: false })
+		if (current && current.ino === original.ino && current.dev === original.dev) fs.unlinkSync(prompt)
+	}
+	let pending = false
 	try {
-		try {
-			fs.writeFileSync(fd, text)
-		} finally {
-			fs.closeSync(fd)
+		try { fs.writeFileSync(fd, text) } finally { fs.closeSync(fd) }
+		const result = launch(prompt)
+		if (result instanceof Promise) {
+			pending = true
+			return result.finally(cleanup)
 		}
-		return launch(prompt)
+		return result
 	} finally {
-		fs.unlinkSync(prompt)
+		if (!pending) cleanup()
 	}
 }
 
-export function start(args: string[], launch: Runner = invoke, required: readonly string[] = []) {
+function prepare(args: string[], required: readonly string[]) {
 	const request = parseRequest(args, required)
-	let execute
 	try {
-		execute = planLaunch(request)
+		return planLaunch(request)
 	} catch (error) {
 		if (error instanceof LaunchError) throw error
 		throw Error('Launch blocked. Check profile settings, private instructions and linked paths.')
 	}
-	return execute(launch)
+}
+
+export function start(args: string[], launch: Runner = invoke, required: readonly string[] = []) {
+	const result = prepare(args, required)(launch)
+	ensure(!(result instanceof Promise), 'Use the CLI runner for async sessions')
+	return result
+}
+
+export async function startCli(args: string[]) {
+	if (args[0] === '--check' || args[0] === '--dry-run') return start(args)
+	const result = await prepare(args, [])((_host, argv, file, env) => worker(file, argv, env))
+	if (typeof result === 'number') process.exitCode = result
+	else return result
+}
+
+export function diagnose(args: string[]) {
+	const json = args[0] === '--json'
+	try {
+		const plan = start(['--dry-run', ...args.slice(json ? 1 : 0)])
+		ensure(typeof plan === 'object', 'Missing preview')
+		const blocked = plan.executable !== 'found' || ['missing', 'overridden', 'unverified'].includes(plan.managedRules)
+		const report = { ...plan, state: blocked ? 'blocked' : 'verified', workspace: 'verified',
+			authentication: 'unverified', recovery: blocked ? 'Check PATH and managed instructions.' : 'Verify account and native policy separately.' }
+		return { blocked, output: json ? report : Object.entries(report).map(([key, value]) =>
+			key + ' ' + (typeof value === 'string' ? value : JSON.stringify(value))).join('\n') }
+	} catch {
+		const recovery = 'Check bindings, ownership, provider approval and private settings.'
+		return { blocked: true, output: json ? { state: 'blocked', recovery } : 'Launch blocked. ' + recovery }
+	}
 }

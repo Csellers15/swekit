@@ -326,6 +326,41 @@ For work, use a company-approved installation of Claude Code supporting `--appen
 
 Unmapped paths, ambiguous roots, other profile labels and conflicting project ownership stop launch. This selection applies only to sessions started through this command. It does not isolate accounts, credentials, filesystem access or host memory. Use separate OS accounts where confidentiality requires isolation. No work knowledge sync or automatic routing for desktop apps is included.
 
+##### Opt in to a validated launcher
+
+Keep the native composition route below if your coordinator already controls Claude. For the supervised route, run `swekit diagnose` or `swekit diagnose --json` from an individual project or dedicated orchestration folder. Both use preview validation without a model turn or state writes. A blocked result exits with status 1. Verified workspace checks say nothing about authentication, account, effective permissions or native plugin discovery.
+
+Add only the needed fields under `launch` in the private profile YAML outside all repositories. The example requires replacement values. Review the installed executable and its supported flags first. Use its SHA-256 from `Get-FileHash` or `shasum -a 256` in lowercase. Reapprove after upgrades. Trust the executable location, runtime and dependencies separately.
+
+```yaml
+launch:
+  host: inherit
+  executableSha256: "<approved executable digest>"
+  models: ["approved-model"]
+  directories: ["/example/work/other project"]
+  required: [ORCH_ID, ORCH_ROLE]
+  tools: ["/example/private/bin"]
+```
+
+- Omit `launch` to keep standard routing. `inherit` selects the existing native configuration directory outside projects. It rejects detected conflicting provider authentication variables. It does not copy credentials, enable arbitrary environment forwarding or change native policy. Confirm the intended account and billing in the host before use.
+- Use `swekit start -- --model approved-model --add-dir "/example/work/other project"`. Use the same suffix on diagnose. Codex also accepts `-m`. Repeated directories must be distinct, disjoint, exact approved absolute paths under the same profile. Use standalone checkouts. No positional prompts, shell wrappers, command forwarding or permission overrides. Treat added folders as possible write grants. They do not guarantee instruction discovery. Inspect their contents and native settings first.
+- Only names in `schemas/launch.json` can be requested. Unlisted ORCH variables are removed. Tool directories extend the worker PATH after assistant selection. Opt in separately with `credentials: [ORCH_TOKEN]` for a short-lived worker credential. The launcher supplies the secret at runtime and owns expiry. Version probes omit it. Treat workers, hooks and descendants as trusted recipients.
+- For Claude only, approve one external `settings.file` and `settings.sha256` under launch. Use `--settings` after the delimiter with that exact file. Only a JSON object such as `{"permissions":{"deny":["Bash","Write","Edit"]}}` is accepted. SWEKit passes a validated snapshot. No hooks, environment changes, arbitrary JSON or repeated settings. Native policies still apply. Verify actual restrictions independently.
+- For isolated Claude only, leave host at default, initialize the isolated host once, pin the executable and set `sessions: true`. Use `swekit start --new-session review`, then `swekit start --resume review` with identical arguments and identity. SWEKit binds its own random provider ID after clean exit. The label is local, distinct from worker IDs. Changes to instructions, policy, directories or required identity block reuse. Native account changes and transcript integrity are outside this check. No pickers, transcript paths, forks, implicit continuation, preexisting sessions or Codex resume.
+- Interactive launches inherit the terminal and return the worker exit status. Inspect private session files and locks under SWEKIT_HOME/sessions after a crash. Confirm no worker owns a lock before manually removing it. Never delete unrelated host files. Roll back by reverting the launcher command and removing only the added launch fields.
+
+##### Verification matrix
+
+| Scenario | Windows | Linux container | macOS |
+| --- | --- | --- | --- |
+| Coordinator and worker identity, directories, model and role arguments | Synthetic | Synthetic | Pending |
+| Reviewer deny rules and QA denial cases | Synthetic | Synthetic | Pending |
+| Process exit and prompt cleanup | Local process | Local process including signal exit | Pending |
+| Live accounts, hooks, settings precedence, worker messaging and completion reporting | Pending | Pending | Pending |
+| Terminal resize, interactive interrupts and multiplexers | Pending | Pending | Pending |
+
+Before adoption, have a coordinator launch an identified worker, confirm a message arrives, verify a reviewer cannot write, and have QA report an intentional failure and its exact exit code. Check native policy, hooks, account and terminal behavior in a disposable approved session. Windows termination can be abrupt. No guarantee is made about detached grandchildren. Compare the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference), [settings precedence](https://code.claude.com/docs/en/settings) and [Codex CLI reference](https://developers.openai.com/codex/cli/reference/) against the installed builds.
+
 #### Keep an existing launcher
 
 Use `swekit instructions render claude` or `swekit instructions render codex` to print only the public methodology. This is equivalent to `preview`. Keep native skills, hooks, authentication, permissions and session management in the existing launcher. Use `swekit native claude preview` to inspect optional namespaced skills.
@@ -1797,6 +1832,8 @@ GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient 
 
 - SK-11 (#7) and SK-12 (#8) now include regression coverage for reverse worktree links and home-relative imports. Verify real host behavior before release.
 - SK-13 (#9) is in verification. Shared provider planning covers preview, version check and interactive launch. Test with approved native installations before claiming host compatibility. Keep native configuration inheritance (#10) opt-in in a separate change.
+
+- #10–18 · VERIFICATION · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
 
 #### Verification follow-up
 

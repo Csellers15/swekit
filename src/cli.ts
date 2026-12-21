@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { instructions } from './instructions.ts'
-import { start } from './start.ts'
+import { startCli, diagnose } from './start.ts'
 import { initNotebook } from './sync.ts'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,11 +15,16 @@ async function main([cmd = 'help', ...args]: string[]) {
 		return (
 			'SWEKit ' +
 			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
+			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS]\ndiagnose [--json] [-- ARGS]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
 			Object.keys(tools).join(' | ')
 		)
 	if (cmd === 'instructions') return instructions(args)
-	if (cmd === 'start') return start(args)
+	if (cmd === 'start') return startCli(args)
+	if (cmd === 'diagnose') {
+		const { blocked, output } = diagnose(args)
+		if (blocked) process.exitCode = 1
+		return output
+	}
 	if (cmd === 'knowledge') {
 		const usage = 'swekit knowledge init [PATH] [--apply]'
 		ensure(args.shift() === 'init' && args.length <= 2, usage)
@@ -89,7 +94,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 try {
 	const result = await main(process.argv.slice(2))
 	if (result && typeof result === 'object' && 'passed' in result && !result.passed) process.exitCode = 1
-	console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2))
+	if (result !== undefined) console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2))
 } catch (e) {
 	console.error(e instanceof Error ? e.message : 'Command failed')
 	process.exitCode = 1
