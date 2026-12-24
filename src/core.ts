@@ -202,8 +202,42 @@ function requireWorkspace(ok: unknown, message: string): asserts ok {
 	if (!ok) throw new LaunchError(message)
 }
 
+// Only a project checkout can opt into this path. Notebook clones remain standalone.
+function linkedProject(dot: string, selected: string) {
+	function pointer(file: string) {
+		safe(file)
+		const stat = fs.lstatSync(file)
+		requireWorkspace(stat.isFile() && stat.nlink === 1 && stat.size <= 4096, 'Invalid Git pointer.')
+		const text = read(file).trimEnd()
+		requireWorkspace(text && !/[\r\n\0]/.test(text), 'Malformed Git pointer.')
+		return text
+	}
+	const value = pointer(dot)
+	requireWorkspace(value.startsWith('gitdir: '), 'Expected Git worktree.')
+	const raw = value.slice(8)
+	requireWorkspace(path.isAbsolute(raw) && !/^[\\/]{2}/.test(raw) && !raw.split(/[\\/]/).includes('..'),
+		'Expected local worktree storage.')
+	const meta = path.resolve(raw)
+	const registry = path.dirname(meta)
+	const common = path.dirname(registry)
+	const main = path.dirname(common)
+	requireWorkspace(path.basename(registry) === 'worktrees' && path.basename(common) === '.git' &&
+		path.relative(main, path.dirname(dot)) && profile(main) === selected, 'Mixed Git context.')
+	safe(meta)
+	requireWorkspace(launchProfile(main, true) === selected && profile(meta) === selected &&
+		!fs.existsSync(path.join(meta, 'config.worktree')), 'Conflicting worktree context.')
+	const back = pointer(path.join(meta, 'gitdir'))
+	const link = pointer(path.join(meta, 'commondir'))
+	requireWorkspace(path.isAbsolute(back) && !path.relative(dot, back) && !back.split(/[\\/]/).includes('..') &&
+		link.replaceAll('\\', '/') === '../..', 'Git worktree registration mismatch.')
+	const resolved = (key: string) => fs.realpathSync(git('-C', path.dirname(dot), 'rev-parse', '--path-format=absolute', key))
+	requireWorkspace(!path.relative(resolved('--git-common-dir'), common) &&
+		!path.relative(resolved('--git-dir'), meta) && !path.relative(resolved('--show-toplevel'), path.dirname(dot)),
+		'Unexpected Git context.')
+}
+
 // Classifying a folder does not grant permission to launch across its descendants.
-export function launchProfile(cwd = process.cwd(), strict = false) {
+export function launchProfile(cwd = process.cwd(), strict: boolean | 'knowledge' = false) {
 	const selected = profile(cwd)
 	requireWorkspace(selected === 'personal' || selected === 'work',
 		'Unsupported or restricted workspace. Check the absolute roots in profiles.yaml.')
@@ -213,7 +247,10 @@ export function launchProfile(cwd = process.cwd(), strict = false) {
 	for (let dir = scope; ; dir = path.dirname(dir)) {
 		if (!foundRepo && fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) {
 			const dot = path.join(dir, '.git')
-			if (strict) requireWorkspace(fs.lstatSync(dot).isDirectory() &&
+			if (strict === 'knowledge' && fs.lstatSync(dot).isFile()) {
+				requireWorkspace(profile(dir) === selected, 'Mixed project root.')
+				linkedProject(dot, selected)
+			} else if (strict) requireWorkspace(fs.lstatSync(dot).isDirectory() &&
 				!fs.existsSync(path.join(dot, 'commondir')) && profile(dir) === selected,
 				'Use a standalone checkout within your profile.')
 			scope = dir

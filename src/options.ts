@@ -1,4 +1,4 @@
-import { notebookState } from './sources.ts'
+import { notebookState, owner } from './sources.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { config, ensure, git, home, profile } from './core.ts'
@@ -109,6 +109,7 @@ export async function startup(host = 'codex') {
 	const resolved = settings()
 	if (resolved.profile !== 'personal' || (resolved.project && resolved.project.ownership !== 'personal'))
 		return { resolved, update: 'Skipped outside personal workspace' }
+	try { owner() } catch { return { resolved, update: 'Skipped outside personal workspace' } }
 	let knowledge = 'Unconfigured'
 	if (notebookState('personal') === 'configured') {
 		try {

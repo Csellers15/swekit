@@ -50,6 +50,46 @@ test('separate profile notebooks, read-only sources and offline knowledge workfl
 	connect('work/notes')
 	assert.equal(notebook(), git('work/notes', 'rev-parse', 'HEAD'))
 	assert.equal(lookup('example').matches[0].excerpt, 'Example work-notes')
+	for (const name of ['personal', 'work']) {
+		const sibling = name + '/linked'
+		const target = name === 'personal' ? 'work' : 'personal'
+		git(name + '/notes', 'worktree', 'add', '-q', '-b', 'notes-copy', p(name + '/linked-notes'))
+		process.chdir(p(name + '/linked-notes'))
+		assert.throws(() => notebook(), /source|notebook/i)
+		git(name + '/app', 'worktree', 'add', '-q', '-b', 'feature', p(sibling))
+		process.chdir(p(sibling))
+		assert.equal(notebook(), git(name + '/notes', 'rev-parse', 'HEAD'))
+		assert.equal(lookup('example').matches[0].excerpt, 'Example ' + name + '-notes')
+		const { records } = await import('../src/records.ts')
+		assert.deepEqual(records(['lesson', 'list']), [])
+		const dot = p(sibling + '/.git')
+		const meta = fs.readFileSync(dot, 'utf8').trim().slice(8)
+		const pointer = path.join(meta, 'gitdir')
+		const saved = fs.readFileSync(pointer)
+		fs.writeFileSync(pointer, p(target + '/app/.git'))
+		assert.throws(() => notebook('sync'))
+		fs.writeFileSync(pointer, saved)
+		process.env.SWEKIT_SESSION_PROFILE = target
+		assert.throws(() => lookup('example'))
+		delete process.env.SWEKIT_SESSION_PROFILE
+		process.env.GIT_COMMON_DIR = p(target + '/app/.git')
+		assert.throws(() => notebook())
+		delete process.env.GIT_COMMON_DIR
+		const metadata = p(name + '/app/.ai/project.yaml')
+		fs.mkdirSync(path.dirname(metadata), { recursive: true })
+		fs.writeFileSync(metadata, stringify({ ownership: target, type: 'cli', maturity: 'personal', visibility: 'private' }))
+		assert.throws(() => notebook())
+		fs.unlinkSync(metadata)
+		const crossed = target + '/crossed'
+		git(name + '/app', 'worktree', 'add', '-q', '--detach', p(crossed))
+		process.chdir(p(crossed))
+		const { startup } = await import('../src/options.ts')
+		assert.equal((await startup()).update, 'Skipped outside personal workspace')
+		assert.throws(() => notebook())
+		assert.throws(() => lookup('example'))
+		assert.throws(() => records(['lesson', 'list']))
+	}
+	process.chdir(p('work/app'))
 	const refs = p('state/sources-work.yaml')
 	const ref = { name: 'reference', folder: p('work/reference'), origin: url('reference') }
 	const write = (list: object[]) => fs.writeFileSync(refs, stringify(list))

@@ -308,7 +308,9 @@ On another machine, clone the **same private repository**, set local profile pat
 
 Use the personal setup unchanged on every personal machine. Only on a machine approved for work, bind a separate work project and an independent work notebook to `work`. Connect from that work project with the same init commands. Use an approved account and private repository. Never bind a personal remote to work. Client and ambiguous sessions have no notebook. Work uses `notebook-work.txt`, personal uses `notebook.txt`. The startup hook remains personal only. Use manual `swekit notebook sync` for work. No connection falls back to another profile.
 
-Use full, standalone clones with separate roots and unique HTTPS GitHub origins. Use a clean main branch. A missing or dirty primary blocks lookup. No command here publishes changes. Require separate OS accounts where the same user must not be able to read both stores. Local configuration and profile markers cannot isolate arbitrary processes.
+A project may use a linked Git worktree if its primary checkout, registration, active session and project ownership agree on one profile. Git environment redirects, submodules, changed pointers, per-worktree configuration and worktrees inside a nested personal exception remain restricted. Use a separate clone for those cases. This exception applies only to project knowledge access.
+
+For notebooks and reference sources, use full, standalone clones with separate roots and unique HTTPS GitHub origins. Use a clean main branch. A missing or dirty primary blocks lookup. No command here publishes changes. Require separate OS accounts where the same user must not be able to read both stores. Local configuration and profile markers cannot isolate arbitrary processes.
 
 ##### Read-only references
 

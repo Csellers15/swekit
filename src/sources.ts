@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
-import { contains, ensure, home, launchProfile, profile, read, safe } from './core.ts'
+import { contains, ensure, git, home, launchProfile, profile, read, safe } from './core.ts'
 
 export type Owner = 'personal' | 'work'
 type Source = { name: string, folder: string, origin: string, mode?: 'read-only' }
@@ -9,7 +9,7 @@ type Source = { name: string, folder: string, origin: string, mode?: 'read-only'
 export function owner(): Owner {
 	const value = profile()
 	ensure(value === 'personal' || value === 'work', 'Private knowledge requires an unambiguous personal or work profile')
-	try { launchProfile(process.cwd(), true) }
+	try { launchProfile(process.cwd(), 'knowledge') }
 	catch { throw Error('Private knowledge requires a single personal or work project. Check ownership and Git context.') }
 	return value
 }
@@ -66,6 +66,15 @@ function extras(value: Owner): Source[] {
 	return list
 }
 
+function projectStorage() {
+	for (let dir = fs.realpathSync(process.cwd()); ; dir = path.dirname(dir)) {
+		if (fs.lstatSync(path.join(dir, '.git'), { throwIfNoEntry: false })) {
+			return fs.realpathSync(git('rev-parse', '--path-format=absolute', '--git-common-dir'))
+		}
+		if (dir === path.dirname(dir)) return
+	}
+}
+
 // Compare only connection metadata. Never open a different profile's clone.
 export function sources(value: Owner, main: Source) {
 	check(main)
@@ -74,6 +83,7 @@ export function sources(value: Owner, main: Source) {
 	const names = new Set<string>()
 	const urls = new Set<string>()
 	const folders: string[] = []
+	const storage = projectStorage()
 	for (const entry of entries) {
 		ensure(!names.has(entry.name), 'Duplicate source')
 		names.add(entry.name)
@@ -81,6 +91,7 @@ export function sources(value: Owner, main: Source) {
 	for (const entry of [...entries, primary(other), ...extras(other)]) {
 		if (!entry) continue
 		const folder = path.resolve(entry.folder)
+		ensure(!storage || !contains(folder, storage), 'Notebook or reference source cannot act as a project')
 		ensure(folders.every((prior) => !contains(prior, folder) && !contains(folder, prior)), 'Overlapping notebook sources')
 		folders.push(folder)
 		const key = entry.origin.toLowerCase()
