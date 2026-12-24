@@ -73,7 +73,7 @@ flowchart TD
 	O[Their private notebook] -->|Pull| D
 ```
 
-Notebook sync pulls committed changes. You choose what to commit and push. Personal lookups require a personal workspace and a personal notebook. Keep company and client information in separately approved systems.
+Notebook sync pulls committed changes. You choose what to commit and push. Personal lookups require a personal workspace and a personal notebook. An approved work profile can connect its own independent notebook. Work sessions never fall back to personal notes.
 
 [Set up your own notebook](docs/knowledge.md) with `swekit knowledge init` or skip this step entirely.
 

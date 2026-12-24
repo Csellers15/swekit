@@ -161,7 +161,7 @@ flowchart TD
 	C --> D["Windows"]
 	C --> E["Linux"]
 	C -.-> F["macOS · verification pending"]
-	G["Private notebook"] --> H{"Personal workspace and clean notebook?"}
+	G["Private notebook"] --> H{"Matching profile and clean notebook?"}
 	H -->|Yes| I["Fast-forward private clone"]
 	H -->|No| J["Leave private notes untouched"]
 	K["Local credentials and profile paths"] --> H

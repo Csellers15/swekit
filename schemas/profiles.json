@@ -1,6 +1,17 @@
 {
 	"type": "object",
 	"additionalProperties": {
-		"enum": ["personal", "work", "client", "sandbox", "open-source", "restricted"]
+		"oneOf": [
+			{ "enum": ["personal", "work", "client", "sandbox", "open-source", "restricted"] },
+			{
+				"type": "object",
+				"required": ["profile", "overrideWorkRoot"],
+				"additionalProperties": false,
+				"properties": {
+					"profile": { "const": "personal" },
+					"overrideWorkRoot": { "type": "string", "minLength": 1 }
+				}
+			}
+		]
 	}
 }

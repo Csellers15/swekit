@@ -1,3 +1,5 @@
+import { recalledReferences } from './records.ts'
+import { notebookState, owner } from './sources.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { config, ensure, git, home, profile } from './core.ts'
@@ -56,8 +58,10 @@ export function settings(override?: string) {
 			ensure(!override || file !== path.resolve(override), 'Missing override')
 			continue
 		}
-		const { communication: preferences, ...opts } = config(file, 'options') as {
+		const { communication: preferences, instructions: _private, launch: _launch, ...opts } = config(file, trusted ? 'trusted-options' : 'options') as {
 			communication?: Partial<Communication>
+			instructions?: unknown
+			launch?: unknown
 		}
 		// Communication is a user preference. A directory named "task" has no override authority.
 		if (preferences && (trusted || task)) {
@@ -99,15 +103,16 @@ export function communication(...args: string[]) {
 		prefs.explanations === 'proactive' ? 'Explain key choices and tradeoffs up front.' : 'Offer deeper explanations on request.',
 		prefs.challengeDecisions ? 'Challenge questionable assumptions with evidence.' : 'Skip optional debate. Flag mistakes and risks.',
 		'Honor explicit detail requests for this task only. Always report blockers, failed or skipped checks, material risks and required approvals.'
-	].join(' ')
+	].join(' ') + recalledReferences()
 }
 
 export async function startup(host = 'codex') {
 	const resolved = settings()
 	if (resolved.profile !== 'personal' || (resolved.project && resolved.project.ownership !== 'personal'))
 		return { resolved, update: 'Skipped outside personal workspace' }
+	try { owner() } catch { return { resolved, update: 'Skipped outside personal workspace' } }
 	let knowledge = 'Unconfigured'
-	if (fs.existsSync(path.join(home, 'notebook.txt'))) {
+	if (notebookState('personal') === 'configured') {
 		try {
 			notebook('sync')
 			knowledge = 'Current'

@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { stringify } from 'yaml'
 
 test('routes by ownership, preserves host settings and separates work rules', async (t) => {
+	const previousPath = process.env.PATH
+	t.after(() => { process.env.PATH = previousPath })
 	const original = process.cwd()
 	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'route-')))
 	const dir = (...names: string[]) => path.join(root, ...names)
@@ -49,6 +51,9 @@ test('routes by ownership, preserves host settings and separates work rules', as
 	const { managed } = await import('../src/install.ts')
 	process.chdir(dir('personal'))
 	assert.throws(() => start([], () => 0), /Codex/)
+	fs.mkdirSync(dir('tools'))
+	fs.writeFileSync(dir('tools', process.platform === 'win32' ? 'codex.exe' : 'codex'), 'fake', { mode: 0o700 })
+	process.env.PATH = dir('tools')
 	managed('setup', 'codex')
 	start([], (host, args) => {
 		assert.equal(host, 'codex')
@@ -74,7 +79,6 @@ test('routes by ownership, preserves host settings and separates work rules', as
 	fs.mkdirSync(dir('work/bin'))
 	fs.writeFileSync(dir('work/bin', name), 'fake', { mode: 0o700 })
 	assert.throws(() => executable('claude', dir('work/bin')), /Cannot find/)
-	fs.mkdirSync(dir('tools'))
 	fs.writeFileSync(dir('tools', name), 'fake', { mode: 0o700 })
 	assert.equal(executable('claude', dir('tools')), dir('tools', name))
 	let temp = ''

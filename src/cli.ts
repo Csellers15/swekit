@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { start } from './start.ts'
+import { records } from './records.ts'
+import { instructions } from './instructions.ts'
+import { startCli, diagnose } from './start.ts'
 import { initNotebook } from './sync.ts'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,22 +24,31 @@ async function main([cmd = 'help', ...args]: string[]) {
 		if (args[0] === 'all') basics.push(
 			'Hosts   codex | claude | gemini | generic',
 			'Files   preview|setup|doctor|rollback|remove HOST [--dir PATH] [--apply]',
-			'Launch  start [--dry-run|--check]',
-			'Notes   knowledge init [PATH] [--apply]',
+			'Launch  start [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS] | diagnose [--json] [-- ARGS]',
+			'Roles   instructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]',
+			'Notes   knowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]',
+			'Lessons enable | disable | observe | propose | pending | approve | reject | reverse | list | recall | share | import',
 			'Tools   validate | profile | config | ' + Object.keys(tools).join(' | ')
 		)
 		return basics.join('\n')
 	}
-	if (cmd === 'start') return start(args)
+	if (cmd === 'instructions') return instructions(args)
+	if (cmd === 'start') return startCli(args)
+	if (cmd === 'diagnose') {
+		const { blocked, output } = diagnose(args)
+		if (blocked) process.exitCode = 1
+		return output
+	}
 	if (cmd === 'knowledge') {
-		const usage = 'swekit knowledge init [PATH] [--apply]'
+		if (['handoff', 'lesson'].includes(args[0])) return records(args)
+		const usage = 'swekit knowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]'
 		ensure(args.shift() === 'init' && args.length <= 2, usage)
 		if (args.length) {
 			ensure(!args[0].startsWith('--') && (args.length === 1 || args[1] === '--apply'), usage)
 			return initNotebook(args[0], args[1] === '--apply')
 		}
 		const intro = 'Create a private GitHub repository with a README on main. Clone it via HTTPS outside your projects.\n' +
-			'Bind both folders as personal in profiles.yaml. Sign in with gh auth login.\n' + usage
+			'Bind both folders to the same personal or work profile in profiles.yaml. Sign in with gh auth login.\n' + usage
 		if (!process.stdin.isTTY) return intro
 		console.log(intro)
 		const ui = createInterface({ input: process.stdin, output: process.stdout })
@@ -98,7 +109,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 try {
 	const result = await main(process.argv.slice(2))
 	if (result && typeof result === 'object' && 'passed' in result && !result.passed) process.exitCode = 1
-	console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2))
+	if (result !== undefined) console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2))
 } catch (e) {
 	console.error(e instanceof Error ? e.message : 'Command failed')
 	process.exitCode = 1

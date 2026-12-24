@@ -26,7 +26,8 @@ export const tools: Record<string, (...args: string[]) => unknown> = {
 	'review-budget': budget,
 	init(type = 'cli', approval = '') {
 		ensure(/^[a-z][a-z0-9-]{0,47}$/.test(type), 'Invalid project type')
-		const personal = profile() === 'personal'
+		const owner = profile()
+		const personal = owner === 'personal'
 		ensure(personal || approval === '--approved', 'Shared or unknown project. Confirm with --approved')
 		const file = '.ai/project.yaml'
 		if (!fs.existsSync(file))
@@ -35,7 +36,7 @@ export const tools: Record<string, (...args: string[]) => unknown> = {
 				'type: ' +
 					type +
 					'\nmaturity: prototype\nownership: ' +
-					(personal ? 'personal' : 'shared') +
+					(personal || owner === 'work' ? owner : 'shared') +
 					'\nvisibility: private\n'
 			)
 		if (!fs.existsSync('.ai/.gitignore'))
