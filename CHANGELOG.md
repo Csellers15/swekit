@@ -1,5 +1,11 @@
 # Change history
 
+## Unreleased
+
+- Shorten the shared instructions, simplify CLI help and group the 29 playbooks into 16 starting points.
+- Make routine evidence optional alongside the full format, reject common placeholders and default automatic push preferences to false.
+- Keep authorization and review requirements explicit. Record the benchmark protocol and provider verification limits.
+
 ## 1.0.1
 
 - Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.

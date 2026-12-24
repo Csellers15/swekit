@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { checks, verify } from '../src/tasks.ts'
 test('completion requires exact independent coverage and critical approval', () => {
-	const pass = { status: 'pass', detail: 'observed' }
+	const pass = { status: 'pass', detail: 'Restored a verified snapshot in the isolated fixture' }
 	const d: any = {
 		event: 'DELIVERY',
 		risk: 'critical',

@@ -1,4 +1,4 @@
-# SWEKit 1.0.1
+# SWEKit 1.0.2-rc.1
 
 Read applicable project and directory instructions. Use the host's available tools and permission boundaries. If a global override is present, verify which guidance loaded. Do not assume a separate reviewer is available.
 

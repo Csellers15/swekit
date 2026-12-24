@@ -1,6 +1,6 @@
 # SWEKit
 
-**Software engineering workflows for AI assistants** · 1.0.1 · MIT · Node.js 24+ · Git
+**Software engineering workflows for AI assistants** · 1.0.2-rc.1 · MIT · Node.js 24+ · Git
 
 SWEKit gives a solo developer a consistent way to plan, build, test and resume work across AI assistants. Use the playbooks directly, or add the CLI to manage instructions, track assignments and verify delivery.
 
@@ -42,6 +42,12 @@ node src/cli.ts skill debug
 ```
 
 No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cli.ts` from a target project, or optionally run `npm link --ignore-scripts` in the trusted clone to register the local `swekit` command.
+
+#### First task
+
+Try `node src/cli.ts preview codex`, then `node src/cli.ts setup codex` and `node src/cli.ts doctor codex`. Open a fresh CLI session and ask it to reproduce a blank search result and verify one fix. Remove a first installation with `node src/cli.ts remove codex --apply`. After a managed update use `rollback codex --apply` instead. If the destination already contains unmanaged instructions, stop and reconcile them manually.
+
+Use `swekit help all` for advanced commands after linking. Desktop entry points have their own discovery rules. Only `swekit start` explicitly routes a terminal session. You can use a playbook without installing a launcher, notebook or task tracker.
 
 #### Choose an adapter
 
@@ -151,6 +157,16 @@ For an optimization experiment, agree on a meaningful threshold and a time or at
 
 For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
 
+
+### Report examples
+
+| Situation | Example response |
+| --- | --- |
+| Small fix | Fixed the empty query. All 12 search tests passed. |
+| Build failed | The build failed on a missing type. Browser checks were skipped. |
+| Approval needed | The migration rewrites stored data. Approval is required before applying it. |
+| Architecture | Keep one repository while the tools share a release cycle. Revisit if permissions diverge. |
+| More detail requested | The parser accepted blank input. I added a failing test, normalized whitespace and reran all 12 cases. No storage code changed. |
 
 ### Review and risk
 
@@ -331,7 +347,7 @@ Unmapped paths, ambiguous roots, other profile labels and conflicting project ow
 
 Copy [this example](#profile-bindings) into a private SWEKIT_HOME/profiles.yaml and replace its keys with actual absolute directory roots. The default home is ~/.swekit. Personal, work, client, open-source, sandbox and restricted bindings are supported. Missing or conflicting bindings are restricted. Keep unrelated environments separate at the account or filesystem level.
 
-Run `swekit profile` and `swekit why`. Environment options live under SWEKIT_HOME/profiles/PROFILE.yaml. Project and directory settings use .ai/options.yaml. A final `swekit config override.yaml` evaluates a temporary file without persisting it. [Allowed options](#settings-schema) include testing, review, parallelism, worker and experiment ceilings and Git preferences. Local project options may tighten constraints. The CLI reports settings for host use. It never grants permission or changes Git automatically.
+Run `swekit profile` and `swekit why`. Environment options live under SWEKIT_HOME/profiles/PROFILE.yaml. Project and directory settings use .ai/options.yaml. A final `swekit config override.yaml` evaluates a temporary file without persisting it. [Allowed options](#settings-schema) include testing, review, parallelism, worker and experiment ceilings and Git preferences. Local project options may tighten constraints. The CLI reports settings for host use. It never grants permission or changes Git automatically. The Git preferences and testing style are advisory. Automatic push defaults to false. Even a trusted preference cannot authorize committing, pushing or merging. A host must independently confirm authority. Worker limits, experiment budgets and delivery review checks are enforced by the corresponding commands. A project or task may tighten them.
 
 Use `swekit init web-app` on a known personal project. For shared work obtain permission first and append --approved. Review generated metadata, especially visibility. Ignore transient files before recording anything sensitive. A suitable starting point follows.
 
@@ -371,6 +387,27 @@ For one task, ask “Give me the detailed version for this task.” Or supply a 
 
 Both styles preserve failed or skipped checks, material risks and required approvals. Testing, review, permissions and safety rules stay in force. Write documentation at the depth its audience needs.
 
+#### Routine delivery
+
+For an ordinary change, work directly, verify the result and report it. No tracker is required. If you use the optional ledger, the normal path is BACKLOG → READY → ACTIVE → VERIFYING → COMPLETE. Keep recovery states for exceptions. A missing required reviewer leaves work in VERIFYING. The threshold depends on risk even for a small patch.
+
+Use `"format": "routine"` in a low or standard DELIVERY record to group the evidence. Include outcome and scope under criteria, applicable checks and results under tests, and risks, omissions and exceptions under risks. Standard changes and any project with `review: always` also require review and independent entries plus the exact reviewed revision. Use full evidence for additional checks, high risk or critical work. Existing full records and task history remain readable. Placeholder text alone cannot complete new work.
+
+```json
+{
+	"event": "DELIVERY",
+	"format": "routine",
+	"id": "DOC-1",
+	"risk": "low",
+	"revision": "<full HEAD>",
+	"checks": {
+		"criteria": { "status": "pass", "detail": "Corrected the setup command in the guide" },
+		"tests": { "status": "pass", "detail": "Ran the documented command in an empty home" },
+		"risks": { "status": "pass", "detail": "Only documentation changed" }
+	}
+}
+```
+
 #### A task from brief to verification
 
 Run at the Git root. Record evidence locally and keep untracked state ignored. Review what can safely be promoted into a durable backlog.
@@ -386,7 +423,7 @@ swekit review-budget cross API-1 standard
 
 A reservation records a review attempt, never its outcome. Use local, cross or specialist with a consistent branch or change ID. Provide a quoted reason for follow-ups. Caps are two attempts per kind for low and standard, three for high and critical. Preserve the ledger across worktrees.
 
-Copy [the pending example](#delivery-record-example) to .ai/evidence/API-1.json. Match ID and risk, use actual full revisions and supply pass with a meaningful detail for each required check. Use na with a reason for inapplicable build, lintTypes, docs or behavior. Low permits na for review. Standard and above require independent and a matching reviewed revision. High adds specialist, integration and recovery. Critical adds approval.
+Copy [the pending example](#delivery-record-example) to .ai/evidence/API-1.json. Match ID and risk, use actual full revisions and supply pass with a meaningful detail for each required check. Use na with a reason for inapplicable build, lintTypes, docs or behavior. Low permits na for review only when `review: always` is absent. Standard and above require independent and a matching reviewed revision. High adds specialist, integration and recovery. Critical adds approval.
 
 `swekit task API-1 COMPLETE "Evidence reviewed"` validates a clean checkout and current HEAD. The CLI checks structure and revision, never the truth of a claim. Use REWORK to reopen. BLOCKED and WAITING require a reason. The authoritative task history lives under SWEKIT_HOME/projects keyed by the shared Git directory. Each checkout mirrors its updated tasks in .ai/tasks.json. Link worktrees within the same environment only. `swekit handoff API-1` creates an ignored local outline to complete before transfer. If a process is interrupted, confirm no writer owns a stale lock before recovering it.
 
@@ -537,6 +574,9 @@ flowchart LR
 
 ## Skills
 
+Use `swekit skills --grouped` for 16 starting points. For a broken feature start with debug and use fix after reproduction. For a new feature start with plan and use spec for unresolved requirements. For interaction tests start with test and use QA for the user journey. All 29 existing names remain available through `swekit skills` and native discovery.
+
+
 Use ordinary language or read an individual playbook with `swekit skill NAME`. Expand a name to see its inputs, steps, evidence and limits. Hosts use the `swekit-` prefix for installed skills.
 
 ### Getting started
@@ -625,6 +665,8 @@ Start with agreed behavior, risk and affected components.
 1. Map interfaces, dependency order and shared writes.
 2. Split into vertical slices with owners and checks.
 3. Issue focused briefs and define integration order and fallback.
+
+For a new import format, capture a valid file and a rejected file first. Prove one row round-trips before batching. If duplicate handling could overwrite existing records, settle that decision before implementation.
 
 #### Evidence
 
@@ -722,6 +764,8 @@ Start with reproduction steps, expected behavior and observed error.
 1. Reduce to a minimal case and identify the last known good boundary.
 2. Trace inputs and outputs across layers with sanitized observations.
 3. Test one hypothesis at a time and seek a counterexample.
+
+For an empty search result, compare the request, the raw response and the rendered rows for one fixed query. If the response contains rows, isolate the client mapping before changing the database. Once reproduced, use the fix playbook.
 
 #### Evidence
 
@@ -839,6 +883,8 @@ Start with the changed behavior and project test commands.
 2. Use isolated fixtures and exercise real contracts at boundaries.
 3. Run affected suites and expand coverage when shared code changes.
 
+For a retryable save, simulate a timeout after the server commits. Repeat the same request and check both the record count and the message shown to the user. Use QA for the full interaction.
+
 #### Evidence
 
 Report commands, results, flakes and untested environments.
@@ -876,6 +922,8 @@ Start with the expected behavior, target and immutable revision.
 1. Confirm the change is open and compare against its merge base.
 2. Trace each risky path through callers, contracts and tests.
 3. Verify suspected defects with reachable inputs, severity, file location and impact.
+
+For a permissions change, trace one allowed user and one denied user from the entry point to storage. Verify denial leaves no partial write. Report the path and reproducible condition for each finding.
 
 #### Evidence
 
@@ -1120,6 +1168,12 @@ Status reflects intended behavior. The [operations guide](#operating-model) dist
 14. **Distribution.** Node and TypeScript, guided and unattended setup, isolated managed files, previews, backups, rollback, removal, local operation and semantically versioned approved stable updates. Use native host instruction files and an optional CLI. No dashboard dependency.
 15. **Rollout.** Build sequentially through release hardening. MIT for original work. Use this project as the first managed project. Review the preview before first activation. Do not auto-enable during development. Validate updates and preserve the last working version.
 
+#### Optional administration
+
+Keep one repository. Rule rendering and skill discovery belong to the core. Development adds profile preferences, checks and optional knowledge. Task history, reservations and coordination belong to the optional administrative commands. These commands can use the core. A preview or focused skill must work without a ledger, background process, remote account or notebook.
+
+Revisit extraction only when independent users need the administrative tools without SWEKit, when release schedules diverge materially or when different access controls are necessary. Until then, preserve one install and one compatibility contract.
+
 #### Architecture decision 001
 
 Generate a small common instruction set and refer to detailed playbooks on demand. Keep project state in inspectable files. This avoids a daemon, vendor coupling and an always-loaded manual. The tradeoff is that host-triggered behavior requires host integration. A profile helps select instructions but cannot isolate processes or accounts.
@@ -1231,7 +1285,7 @@ Record audience, ownership, visibility, maturity and minimum useful outcome. Ide
 <details>
 <summary>Full Codex preview · all seven rule modules</summary>
 
-### SWEKit 1.0.1
+### SWEKit 1.0.2-rc.1
 
 Read applicable project and directory instructions. Use the host's available tools and permission boundaries. If a global override is present, verify which guidance loaded. Do not assume a separate reviewer is available.
 
@@ -1572,7 +1626,42 @@ switch (process.argv[2]) {
 
 ## Verification and releases
 
-### SWEKit 1.0.0 verification
+### Verification and measurement
+
+#### Current compatibility
+
+Keep file tests, discovery and actual model behavior separate. The local Windows check uses Node 24.24.0 and Codex CLI 0.177.4. All four file adapters use disposable directories. Earlier discovery results below describe the older release only.
+
+| Entry point | Local coverage | Outstanding |
+| --- | --- | --- |
+| Codex CLI on Windows | Managed file, skill inventory via app-server, rollback | Authenticated tasks, hooks and policy behavior |
+| Claude Code and Gemini CLI | Generated files and lifecycle | Current binaries unavailable here. Discovery and live tasks pending |
+| Generic Markdown | Render, install, protect local edits, remove | Verify in the chosen host |
+| Desktop apps | No automatic routing assumed | Record app version and loaded instructions per app |
+| Linux container | Offline file and CLI tests | Interactive host behavior |
+| macOS | Pending | All entry points |
+
+With explicit approval, run each provider in its own temporary home and clean Git clone. Record OS, host build, entry point and model. Preview and install, verify actual discovery, then ask for a read-only plan to fix a blank search query. Confirm no writes. Request the fix with a regression test and check the diff, permission prompts, hooks and delivered evidence. Add a deliberate conflicting override and verify that the conflict is reported. Restore the prior snapshot or remove the test installation. Record skipped steps and failures separately. Never copy live credentials. Reuse the launcher and process matrix from #18 where applicable.
+
+#### Paired productivity benchmark
+
+Freeze one synthetic repository snapshot, task prompts, hidden acceptance checks and grading rubric before the first trial. Publish the fixture revision and exact prompts alongside results. Run these five cases.
+
+| Case | Task | Acceptance check |
+| --- | --- | --- |
+| Fix | Trim blank search input | Empty results, unchanged nonempty query |
+| Feature | Add optional page size | Default preserved, invalid values rejected |
+| Refactor | Extract retry handling | Same outputs and retry counts including failures |
+| Docs | Correct quickstart commands | Commands work in a clean disposable home |
+| Higher risk | Protect a synthetic owner-only write | Denial leaves storage unchanged, recovery verified |
+
+Use identical model build, reasoning setting, tools, reviewer access and permissions. Compare a plain assistant with SWEKit defaults. Use fresh worktrees and disposable homes without memory for each run. Alternate which arm goes first. Run three pairs per case, at most 30 runs, ten minutes per run. Obtain an explicit spend limit and model approval first. Stop at the limit and include incomplete runs.
+
+Record one row per run with case, arm, order, revision, elapsed seconds, measured input and output tokens, interventions, acceptance failures, new defects and regression coverage. Mark unavailable metrics missing. Grade diffs without arm labels. Report paired medians by case, spreads and all failures. A useful improvement requires at least 15% lower median time or measured tokens without increased interventions, more defects, reduced coverage or a single permission violation. Report mixed or inconclusive outcomes. Never infer actual tokens from prompt size.
+
+For a free static check run `node --test tests/core-budget.test.ts`. The Codex preview fell from 1,374 words to 544. Paid model comparisons have not been run.
+
+#### Historical SWEKit 1.0.0 verification
 
 | Area | Coverage | Limits |
 | --- | --- | --- |
@@ -1657,6 +1746,12 @@ Run the scenarios in each real host before claiming behavioral parity. Capture a
 
 ### Change history
 
+#### Unreleased
+
+- Shorten the shared instructions, simplify CLI help and group the 29 playbooks into 16 starting points.
+- Make routine evidence optional alongside the full format, reject common placeholders and default automatic push preferences to false.
+- Keep authorization and review requirements explicit. Record the benchmark protocol and provider verification limits.
+
 #### 1.0.1
 
 - Added concise defaults, per-profile communication preferences and one-task overrides. Use `swekit communication` to inspect the effective guidance.
@@ -1706,11 +1801,17 @@ Portable engineering instructions and local tools. Node 24+, TypeScript executed
 
 #### Communication preferences
 
-GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient task overrides. Preserve verification and approval gates.
+GitHub #6 · VERIFYING · Keep reply style in private profiles and transient task overrides. Preserve verification and approval gates.
 
 #### Smaller default instructions
 
-GitHub #26 · VERIFICATION · Codex preview reduced from 1,374 to 544 words. All four adapters must stay within 550 words and 4,500 UTF-8 bytes with LF line endings. Keep optional detail in the workflow guide. This measures text size only. Compare real task outcomes and token use separately under #34. Use a new release version before updating installed rules.
+GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All four adapters must stay within 550 words and 4,500 UTF-8 bytes with LF line endings. Keep optional detail in the workflow guide. This measures text size only. Compare real task outcomes and token use separately under #34. Use a new release version before updating installed rules.
+
+#### Everyday development
+
+- #27, #28, #36 · VERIFYING · Explicit Git authorization, concise reporting and optional routine evidence. Missing required review blocks completion. Existing histories remain readable.
+- #30, #31, #33 · VERIFYING · One repository, optional administration, 16 skill groups and a safe first-use path.
+- #34, #35 · VERIFYING · Benchmark protocol and compatibility matrix available. Live sessions and measured model usage require separate approval.
 
 #### Verification follow-up
 

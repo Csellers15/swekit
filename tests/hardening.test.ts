@@ -76,7 +76,7 @@ test('release guards in isolated home and linked worktrees', async (t) => {
 			id: 'A',
 			risk: 'low',
 			revision,
-			checks: Object.fromEntries(checks.map((k) => [k, { status: 'pass', detail: 'verified' }]))
+			checks: Object.fromEntries(checks.map((k) => [k, { status: 'pass', detail: 'Verified linked checkouts for ' + k }]))
 		}
 		fs.writeFileSync('.ai/evidence/A.json', JSON.stringify(data))
 		task('A', 'COMPLETE', 'tested')

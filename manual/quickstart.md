@@ -12,6 +12,12 @@ node src/cli.ts skill debug
 
 No npm registry publication is needed. Use `node /absolute/path/to/swekit/src/cli.ts` from a target project, or optionally run `npm link --ignore-scripts` in the trusted clone to register the local `swekit` command.
 
+## First task
+
+Try `node src/cli.ts preview codex`, then `node src/cli.ts setup codex` and `node src/cli.ts doctor codex`. Open a fresh CLI session and ask it to reproduce a blank search result and verify one fix. Remove a first installation with `node src/cli.ts remove codex --apply`. After a managed update use `rollback codex --apply` instead. If the destination already contains unmanaged instructions, stop and reconcile them manually.
+
+Use `swekit help all` for advanced commands after linking. Desktop entry points have their own discovery rules. Only `swekit start` explicitly routes a terminal session. You can use a playbook without installing a launcher, notebook or task tracker.
+
 ## Choose an adapter
 
 | Argument | Managed file by default | What is verified |

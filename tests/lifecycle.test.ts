@@ -64,7 +64,7 @@ test('rollback, edited instructions, profile isolation, task history and budgets
 		id: 'A',
 		risk: 'low',
 		revision: git('rev-parse', 'HEAD'),
-		checks: Object.fromEntries(checks.map((k) => [k, { status: 'pass', detail: 'tested' }]))
+		checks: Object.fromEntries(checks.map((k) => [k, { status: 'pass', detail: 'Verified the isolated fixture for ' + k }]))
 	}
 	fs.writeFileSync('.ai/evidence/A.json', JSON.stringify(data))
 	assert.equal(task('A', 'COMPLETE', 'verified').history.length, 5)

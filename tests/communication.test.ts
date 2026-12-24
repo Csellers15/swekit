@@ -38,6 +38,10 @@ test('communication follows the profile and one-task changes expire without chan
 	fs.writeFileSync(path.join(work, '.ai/options.yaml'), stringify({ communication: { verbosity: 'concise' } }))
 	assert.deepEqual(config(work).options, { ...baseline, communication: custom })
 	assert.deepEqual(config(personal).options.communication, defaults)
+	assert.equal(config(personal).options.autoPush, false)
+	assert.equal(config(personal).gitAuthorization, 'required')
+	assert.match(run(personal, 'communication'), /outcome and checks/i)
+	assert.match(run(personal, 'communication'), /blockers/i)
 	fs.writeFileSync(task, stringify({ communication: { progress: 'frequent', verbosity: 'concise' },
 		autoPush: true, testing: 'preferred', review: 'risk-based' }))
 	const detail = JSON.parse(run(work, 'why', task))

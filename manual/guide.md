@@ -95,6 +95,16 @@ For an optimization experiment, agree on a meaningful threshold and a time or at
 For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
 
 
+### Report examples
+
+| Situation | Example response |
+| --- | --- |
+| Small fix | Fixed the empty query. All 12 search tests passed. |
+| Build failed | The build failed on a missing type. Browser checks were skipped. |
+| Approval needed | The migration rewrites stored data. Approval is required before applying it. |
+| Architecture | Keep one repository while the tools share a release cycle. Revisit if permissions diverge. |
+| More detail requested | The parser accepted blank input. I added a failing test, normalized whitespace and reran all 12 cases. No storage code changed. |
+
 ### Review and risk
 
 {{include rules/quality.md}}
@@ -225,6 +235,9 @@ flowchart LR
 ```
 
 ## Skills
+
+Use `swekit skills --grouped` for 16 starting points. For a broken feature start with debug and use fix after reproduction. For a new feature start with plan and use spec for unresolved requirements. For interaction tests start with test and use QA for the user journey. All 29 existing names remain available through `swekit skills` and native discovery.
+
 
 Use ordinary language or read an individual playbook with `swekit skill NAME`. Expand a name to see its inputs, steps, evidence and limits. Hosts use the `swekit-` prefix for installed skills.
 

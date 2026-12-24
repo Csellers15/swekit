@@ -76,6 +76,16 @@ For an optimization experiment, agree on a meaningful threshold and a time or at
 For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
 
 
+## Report examples
+
+| Situation | Example response |
+| --- | --- |
+| Small fix | Fixed the empty query. All 12 search tests passed. |
+| Build failed | The build failed on a missing type. Browser checks were skipped. |
+| Approval needed | The migration rewrites stored data. Approval is required before applying it. |
+| Architecture | Keep one repository while the tools share a release cycle. Revisit if permissions diverge. |
+| More detail requested | The parser accepted blank input. I added a failing test, normalized whitespace and reran all 12 cases. No storage code changed. |
+
 ## Review and risk
 
 ### Verification policy
