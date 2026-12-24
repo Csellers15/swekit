@@ -241,7 +241,7 @@ Unlike `swekit start`, native composition does not launch or constrain child pro
 
 Copy [this example](full-guide.md#profile-bindings) into a private SWEKIT_HOME/profiles.yaml and replace its keys with actual absolute directory roots. The default home is ~/.swekit. Personal, work, client, open-source, sandbox and restricted bindings are supported. Missing or conflicting bindings are restricted. Keep unrelated environments separate at the account or filesystem level.
 
-Run `swekit profile` and `swekit why`. Environment options live under SWEKIT_HOME/profiles/PROFILE.yaml. Project and directory settings use .ai/options.yaml. A final `swekit config override.yaml` evaluates a temporary file without persisting it. [Allowed options](full-guide.md#settings-schema) include testing, review, parallelism, worker and experiment ceilings and Git preferences. Local project options may tighten constraints. The CLI reports settings for host use. It never grants permission or changes Git automatically.
+Run `swekit profile` and `swekit why`. Environment options live under SWEKIT_HOME/profiles/PROFILE.yaml. Project and directory settings use .ai/options.yaml. A final `swekit config override.yaml` evaluates a temporary file without persisting it. [Allowed options](full-guide.md#settings-schema) include testing, review, parallelism, worker and experiment ceilings and Git preferences. Local project options may tighten constraints. The CLI reports settings for host use. It never grants permission or changes Git automatically. The Git preferences and testing style are advisory. Automatic push defaults to false. Even a trusted preference cannot authorize committing, pushing or merging. A host must independently confirm authority. Worker limits, experiment budgets and delivery review checks are enforced by the corresponding commands. A project or task may tighten them.
 
 Use `swekit init web-app` on a known personal project. For shared work obtain permission first and append --approved. Review generated metadata, especially visibility. Ignore transient files before recording anything sensitive. A suitable starting point follows.
 
@@ -298,6 +298,27 @@ Check `swekit profile` and `swekit start --dry-run` inside the child and a work 
 
 The caller and notebook must share an unambiguous personal or work profile. `swekit start` sets `SWEKIT_SESSION_PROFILE` for child processes. A CLI inheriting it returns restricted if the directory changes to another profile. Direct launches and processes that clear the variable lack this extra check. Configure the optional work notebook separately. This exception cannot provide filesystem isolation. Keep private notes outside shared project trees. Older CLIs and hooks that accept only string bindings cannot read the new format.
 
+### Routine delivery
+
+For an ordinary change, work directly, verify the result and report it. No tracker is required. If you use the optional ledger, the normal path is BACKLOG → READY → ACTIVE → VERIFYING → COMPLETE. Keep recovery states for exceptions. A missing required reviewer leaves work in VERIFYING. The threshold depends on risk even for a small patch.
+
+Use `"format": "routine"` in a low or standard DELIVERY record to group the evidence. Include outcome and scope under criteria, applicable checks and results under tests, and risks, omissions and exceptions under risks. Standard changes and any project with `review: always` also require review and independent entries plus the exact reviewed revision. Use full evidence for additional checks, high risk or critical work. Existing full records and task history remain readable. Placeholder text alone cannot complete new work.
+
+```json
+{
+	"event": "DELIVERY",
+	"format": "routine",
+	"id": "DOC-1",
+	"risk": "low",
+	"revision": "<full HEAD>",
+	"checks": {
+		"criteria": { "status": "pass", "detail": "Corrected the setup command in the guide" },
+		"tests": { "status": "pass", "detail": "Ran the documented command in an empty home" },
+		"risks": { "status": "pass", "detail": "Only documentation changed" }
+	}
+}
+```
+
 ### A task from brief to verification
 
 Run at the Git root. Record evidence locally and keep untracked state ignored. Review what can safely be promoted into a durable backlog.
@@ -313,7 +334,7 @@ swekit review-budget cross API-1 standard
 
 A reservation records a review attempt, never its outcome. Use local, cross or specialist with a consistent branch or change ID. Provide a quoted reason for follow-ups. Caps are two attempts per kind for low and standard, three for high and critical. Preserve the ledger across worktrees.
 
-Copy [the pending example](full-guide.md#delivery-record-example) to .ai/evidence/API-1.json. Match ID and risk, use actual full revisions and supply pass with a meaningful detail for each required check. Use na with a reason for inapplicable build, lintTypes, docs or behavior. Low permits na for review. Standard and above require independent and a matching reviewed revision. High adds specialist, integration and recovery. Critical adds approval.
+Copy [the pending example](full-guide.md#delivery-record-example) to .ai/evidence/API-1.json. Match ID and risk, use actual full revisions and supply pass with a meaningful detail for each required check. Use na with a reason for inapplicable build, lintTypes, docs or behavior. Low permits na for review only when `review: always` is absent. Standard and above require independent and a matching reviewed revision. High adds specialist, integration and recovery. Critical adds approval.
 
 `swekit task API-1 COMPLETE "Evidence reviewed"` validates a clean checkout and current HEAD. The CLI checks structure and revision, never the truth of a claim. Use REWORK to reopen. BLOCKED and WAITING require a reason. The authoritative task history lives under SWEKIT_HOME/projects keyed by the shared Git directory. Each checkout mirrors its updated tasks in .ai/tasks.json. Link worktrees within the same environment only. `swekit handoff API-1` creates an ignored local outline to complete before transfer. If a process is interrupted, confirm no writer owns a stale lock before recovering it.
 

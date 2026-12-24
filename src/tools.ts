@@ -1,4 +1,4 @@
-import { skill, skills, validateSkills } from './skills.ts'
+import { skill, browseSkills, validateSkills } from './skills.ts'
 import { task, preflight, budget } from './tasks.ts'
 import { asset, ensure, save, profile } from './core.ts'
 import fs from 'node:fs'
@@ -18,7 +18,7 @@ export const tools: Record<string, (...args: string[]) => unknown> = {
 	notebook,
 	bundle,
 	handoff,
-	skills,
+	skills: browseSkills,
 	skill,
 	'skill-validator': validateSkills,
 	task,

@@ -6,6 +6,9 @@
 - Separate optional work notebooks and read-only sources. Add reviewed handoffs and reversible local lessons.
 - Share launch validation across preview, assistant checks and interactive sessions. Preview reports executable availability and provider capabilities.
 - Support explicit personal subfolders under work roots and compose approved Claude roles for existing launchers.
+- Shorten the shared instructions, simplify CLI help and group the 29 playbooks into 16 starting points.
+- Make routine evidence optional alongside the full format, reject common placeholders and default automatic push preferences to false.
+- Keep authorization and review requirements explicit. Record the benchmark protocol and provider verification limits.
 
 ## 1.0.1
 

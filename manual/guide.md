@@ -84,6 +84,27 @@ stateDiagram-v2
 
 Any unfinished task may also move to CANCELLED. Cancellation is final. A blocked task needs a reason and a next action.
 
+### Everyday work and optional coordination
+
+For a small fix, state the expected result, reproduce it, change the smallest relevant part and rerun the affected checks. Report the result and any unresolved risks. A separate planning document or worker assignment is unnecessary for a single edit. The risk of the change determines the checks.
+
+For larger work, agree on the interfaces, dependencies and acceptance criteria for each slice. Use the least costly capable tools. Escalate when evidence shows the need. Avoid duplicate reviews. Preserve the reviewed revision and require a material change before repeating a review. Never present a merged change as open.
+
+For an optimization experiment, agree on a meaningful threshold and a time or attempt limit. Keep inputs and environment stable. Record the hypothesis, observation and decision for each trial. Keep only reproducible gains that justify their complexity and preserve the safeguards.
+
+For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
+
+
+### Report examples
+
+| Situation | Example response |
+| --- | --- |
+| Small fix | Fixed the empty query. All 12 search tests passed. |
+| Build failed | The build failed on a missing type. Browser checks were skipped. |
+| Approval needed | The migration rewrites stored data. Approval is required before applying it. |
+| Architecture | Keep one repository while the tools share a release cycle. Revisit if permissions diverge. |
+| More detail requested | The parser accepted blank input. I added a failing test, normalized whitespace and reran all 12 cases. No storage code changed. |
+
 ### Review and risk
 
 {{include rules/quality.md}}
@@ -214,6 +235,9 @@ flowchart LR
 ```
 
 ## Skills
+
+Use `swekit skills --grouped` for 16 starting points. For a broken feature start with debug and use fix after reproduction. For a new feature start with plan and use spec for unresolved requirements. For interaction tests start with test and use QA for the user journey. All 29 existing names remain available through `swekit skills` and native discovery.
+
 
 Use ordinary language or read an individual playbook with `swekit skill NAME`. Expand a name to see its inputs, steps, evidence and limits. Hosts use the `swekit-` prefix for installed skills.
 

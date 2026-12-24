@@ -12,13 +12,25 @@ import { ensure, profile, config, version } from './core.ts'
 import { tools } from './tools.ts'
 
 async function main([cmd = 'help', ...args]: string[]) {
-	if (cmd === 'help')
-		return (
-			'SWEKit ' +
-			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\ninstructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]\nstart [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS]\ndiagnose [--json] [-- ARGS]\nknowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]\nvalidate | profile | config | ' +
-			Object.keys(tools).join(' | ')
+	if (cmd === 'help') {
+		const basics = [
+			'SWEKit ' + version,
+			'Try     swekit preview codex   | swekit skill debug',
+			'Set up  swekit setup codex     | swekit doctor codex',
+			'Undo    swekit remove codex --apply (unchanged managed instructions only)',
+			'Use     swekit skills --grouped | swekit start --dry-run',
+			'More    swekit help all'
+		]
+		if (args[0] === 'all') basics.push(
+			'Hosts   codex | claude | gemini | generic',
+			'Files   preview|setup|doctor|rollback|remove HOST [--dir PATH] [--apply]',
+			'Launch  start [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS] | diagnose [--json] [-- ARGS]',
+			'Roles   instructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]',
+			'Notes   knowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]',
+			'Tools   validate | profile | config | ' + Object.keys(tools).join(' | ')
 		)
+		return basics.join('\n')
+	}
 	if (cmd === 'instructions') return instructions(args)
 	if (cmd === 'start') return startCli(args)
 	if (cmd === 'diagnose') {
@@ -28,7 +40,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 	}
 	if (cmd === 'knowledge') {
 		if (['handoff', 'lesson'].includes(args[0])) return records(args)
-		const usage = 'swekit knowledge init [PATH] [--apply]'
+		const usage = 'swekit knowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]'
 		ensure(args.shift() === 'init' && args.length <= 2, usage)
 		if (args.length) {
 			ensure(!args[0].startsWith('--') && (args.length === 1 || args[1] === '--apply'), usage)
