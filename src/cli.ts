@@ -27,6 +27,7 @@ async function main([cmd = 'help', ...args]: string[]) {
 			'Launch  start [--dry-run|--check] [--new-session LABEL|--resume LABEL] [-- ARGS] | diagnose [--json] [-- ARGS]',
 			'Roles   instructions render HOST | instructions compose claude [--role FILE] [--output FILE] [--dry-run]',
 			'Notes   knowledge init [PATH] [--apply] | knowledge handoff|lesson ACTION [ID] [DIGEST]',
+			'Lessons enable | disable | observe | propose | pending | approve | reject | reverse | list | recall | share | import',
 			'Tools   validate | profile | config | ' + Object.keys(tools).join(' | ')
 		)
 		return basics.join('\n')

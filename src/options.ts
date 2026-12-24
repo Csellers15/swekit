@@ -1,3 +1,4 @@
+import { recalledReferences } from './records.ts'
 import { notebookState, owner } from './sources.ts'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -102,7 +103,7 @@ export function communication(...args: string[]) {
 		prefs.explanations === 'proactive' ? 'Explain key choices and tradeoffs up front.' : 'Offer deeper explanations on request.',
 		prefs.challengeDecisions ? 'Challenge questionable assumptions with evidence.' : 'Skip optional debate. Flag mistakes and risks.',
 		'Honor explicit detail requests for this task only. Always report blockers, failed or skipped checks, material risks and required approvals.'
-	].join(' ')
+	].join(' ') + recalledReferences()
 }
 
 export async function startup(host = 'codex') {

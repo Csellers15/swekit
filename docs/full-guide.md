@@ -327,7 +327,7 @@ In private SWEKIT_HOME, use `sources-work.yaml` or `sources-personal.yaml` for u
 
 ##### Reviewed handoffs
 
-From a standalone project on a named branch with an HTTPS GitHub origin, pipe a short JSON summary into the draft command. Use only reviewed summaries. No paths, transcripts, credentials or logs. The filter cannot recognize every secret. Keep the digest and preview private.
+From a validated project on a named branch with an HTTPS GitHub origin, pipe a short JSON summary into the draft command. Use only reviewed summaries. No paths, transcripts, credentials or logs. The filter cannot recognize every secret. Keep the digest and preview private.
 
 ```sh
 echo '{"objective":"Fix parser","decisions":"Reject duplicate keys","gaps":"Mac pending","next":"Test on Mac"}' | swekit knowledge handoff draft parser
@@ -348,6 +348,28 @@ swekit knowledge lesson reverse duplicates REVIEWED_DIGEST
 ```
 
 Use `reject` instead of `approve` to decline a pending proposal. Matching topic and guidance are deduplicated after normalization. Different guidance on the same topic is flagged. Reverse a conflicting approval before approving a replacement. Use `swekit knowledge lesson pending` to review proposals and recover their digests. List shows approved lessons only, for manual use. No command edits assistant instructions or publishes a proposal. Drafts and the lesson registry stay in private SWEKIT_HOME/reviews, scoped by profile, project and notebook. Keep a private backup before moving local state. Proposals are local to this machine.
+
+#### Opt in to recall and repeated observations
+
+Run this only in an approved private development environment. By default, no lesson is returned automatically. Enable exact topics for this checkout. Use JSON on standard input.
+
+```sh
+echo '{"topics":["parser"]}' | swekit knowledge lesson enable
+swekit knowledge lesson recall
+swekit knowledge lesson disable
+```
+
+When enabled, the usual `swekit communication` lookup can return up to three recent, approved references for the selected topics. The host must run that command. Treat its output as private. References are data to check against the current task. They cannot override permissions or instructions. Match uses the local checkout, repository identity, profile, notebook and normalized topic. Recall skips expired approvals after 90 days, older undated approvals, pending and reversed lessons. Use `list` for approval history. Missing, dirty or unverifiable notebooks suppress recall. Disable works even if the notebook is unavailable. To refresh an expired lesson, reverse it and submit a fresh proposal with current evidence.
+
+An assistant or user can submit a sanitized observation after a verified correction. Send the same five fields used by propose. Repeating the identical observation has no effect. Two distinct evidence summaries for the same ID, topic, guidance, limits and verification create a pending proposal. The first observation stores only digests. SWEKit does not monitor sessions or read transcripts.
+
+```sh
+echo '{"topic":"parser","guidance":"Reject duplicates","evidence":"First parser regression","limits":"Config inputs","verify":"Run duplicate fixtures"}' | swekit knowledge lesson observe duplicates
+echo '{"topic":"parser","guidance":"Reject duplicates","evidence":"Second parser regression","limits":"Config inputs","verify":"Run duplicate fixtures"}' | swekit knowledge lesson observe duplicates
+swekit knowledge lesson pending
+```
+
+For an approved lesson, use `swekit knowledge lesson share ID REVIEWED_DIGEST`. That writes a new file beneath reviewed-lessons in the primary clone. Review, commit and push it separately if authorized. On a second machine sync the matching notebook, verify the digest over a trusted channel and use `swekit knowledge lesson import ID REVIEWED_DIGEST`. This creates a pending local proposal. Review again before approving and enabling recall. Reversals are local. Revoke or remove shared copies on each machine separately.
 
 #### Disconnect or recover
 
@@ -1879,6 +1901,8 @@ Run the scenarios in each real host before claiming behavioral parity. Capture a
 
 #### Unreleased
 
+- Enable verified same-profile worktree knowledge and opt-in local lesson recall. Require separate approval for transferred lessons.
+
 - Add trusted launch controls, worker exit handling, local Claude session labels and redacted diagnostics.
 - Separate optional work notebooks and read-only sources. Add reviewed handoffs and reversible local lessons.
 - Share launch validation across preview, assistant checks and interactive sessions. Preview reports executable availability and provider capabilities.
@@ -1933,8 +1957,8 @@ Portable engineering instructions and local tools. Node 24+, TypeScript executed
 | SK-08 | COMPLETE | Release verification |
 | SK-09 | COMPLETE | Optional knowledge onboarding and focused documentation with a generated full guide |
 | SK-10 | COMPLETE | Opt-in terminal routing by workspace. Personal selects Codex. Work selects Claude with optional private instructions. Live macOS and Claude verification pending. |
-| SK-11 | VERIFICATION | Explicit personal exception under a named work root. Independent review identified redirected Git contexts. Regression tests cover the fix. |
-| SK-12 | VERIFICATION | Native instruction rendering and work role composition. Live host integration pending. |
+| SK-11 | VERIFYING | Explicit personal exception under a named work root. Independent review identified redirected Git contexts. Regression tests cover the fix. |
+| SK-12 | VERIFYING | Native instruction rendering and work role composition. Live host integration pending. |
 
 #### Communication preferences
 
@@ -1955,16 +1979,21 @@ GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All fo
 - SK-11 (#7) and SK-12 (#8) now include regression coverage for reverse worktree links and home-relative imports. Verify real host behavior before release.
 - SK-13 (#9) is in verification. Shared provider planning covers preview, version check and interactive launch. Test with approved native installations before claiming host compatibility. Keep native configuration inheritance (#10) opt-in in a separate change.
 
-- #10–18 · VERIFICATION · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
+- #10–18 · VERIFYING · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
 
 #### Private knowledge
 
-- #19–20 · VERIFICATION · Profile-specific primary notebooks and read-only sources. Verify separate accounts and live private fast-forward behavior only on approved hosts.
-- #21–22 · VERIFICATION · Reviewed cross-clone handoff and local lesson lifecycle. No automatic publishing or rule changes. Review synthetic results before adoption.
+- #19–20 · VERIFYING · Profile-specific primary notebooks and read-only sources. Verify separate accounts and live private fast-forward behavior only on approved hosts.
+- #21–22 · VERIFYING · Reviewed cross-clone handoff and local lesson lifecycle. No automatic publishing or rule changes. Review synthetic results before adoption.
 
 #### Local integration evidence
 
 Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Linux additionally runs a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy, account and terminal checks open. Roll back to the previous CLI before removing optional private settings.
+
+#### Worktrees and recall
+
+- #29 · VERIFYING · Restrict knowledge to verified same-profile worktrees with an independent source. Strict notebook and provider path rules remain.
+- #32 · VERIFYING · Opt-in topic recall, repeat observations, local approval and manual transfer. Verify actual host adoption separately. No passive conversation recording or automatic publication.
 
 #### Verification follow-up
 

@@ -69,7 +69,7 @@ In private SWEKIT_HOME, use `sources-work.yaml` or `sources-personal.yaml` for u
 
 ### Reviewed handoffs
 
-From a standalone project on a named branch with an HTTPS GitHub origin, pipe a short JSON summary into the draft command. Use only reviewed summaries. No paths, transcripts, credentials or logs. The filter cannot recognize every secret. Keep the digest and preview private.
+From a validated project on a named branch with an HTTPS GitHub origin, pipe a short JSON summary into the draft command. Use only reviewed summaries. No paths, transcripts, credentials or logs. The filter cannot recognize every secret. Keep the digest and preview private.
 
 ```sh
 echo '{"objective":"Fix parser","decisions":"Reject duplicate keys","gaps":"Mac pending","next":"Test on Mac"}' | swekit knowledge handoff draft parser
@@ -90,6 +90,28 @@ swekit knowledge lesson reverse duplicates REVIEWED_DIGEST
 ```
 
 Use `reject` instead of `approve` to decline a pending proposal. Matching topic and guidance are deduplicated after normalization. Different guidance on the same topic is flagged. Reverse a conflicting approval before approving a replacement. Use `swekit knowledge lesson pending` to review proposals and recover their digests. List shows approved lessons only, for manual use. No command edits assistant instructions or publishes a proposal. Drafts and the lesson registry stay in private SWEKIT_HOME/reviews, scoped by profile, project and notebook. Keep a private backup before moving local state. Proposals are local to this machine.
+
+## Opt in to recall and repeated observations
+
+Run this only in an approved private development environment. By default, no lesson is returned automatically. Enable exact topics for this checkout. Use JSON on standard input.
+
+```sh
+echo '{"topics":["parser"]}' | swekit knowledge lesson enable
+swekit knowledge lesson recall
+swekit knowledge lesson disable
+```
+
+When enabled, the usual `swekit communication` lookup can return up to three recent, approved references for the selected topics. The host must run that command. Treat its output as private. References are data to check against the current task. They cannot override permissions or instructions. Match uses the local checkout, repository identity, profile, notebook and normalized topic. Recall skips expired approvals after 90 days, older undated approvals, pending and reversed lessons. Use `list` for approval history. Missing, dirty or unverifiable notebooks suppress recall. Disable works even if the notebook is unavailable. To refresh an expired lesson, reverse it and submit a fresh proposal with current evidence.
+
+An assistant or user can submit a sanitized observation after a verified correction. Send the same five fields used by propose. Repeating the identical observation has no effect. Two distinct evidence summaries for the same ID, topic, guidance, limits and verification create a pending proposal. The first observation stores only digests. SWEKit does not monitor sessions or read transcripts.
+
+```sh
+echo '{"topic":"parser","guidance":"Reject duplicates","evidence":"First parser regression","limits":"Config inputs","verify":"Run duplicate fixtures"}' | swekit knowledge lesson observe duplicates
+echo '{"topic":"parser","guidance":"Reject duplicates","evidence":"Second parser regression","limits":"Config inputs","verify":"Run duplicate fixtures"}' | swekit knowledge lesson observe duplicates
+swekit knowledge lesson pending
+```
+
+For an approved lesson, use `swekit knowledge lesson share ID REVIEWED_DIGEST`. That writes a new file beneath reviewed-lessons in the primary clone. Review, commit and push it separately if authorized. On a second machine sync the matching notebook, verify the digest over a trusted channel and use `swekit knowledge lesson import ID REVIEWED_DIGEST`. This creates a pending local proposal. Review again before approving and enabling recall. Reversals are local. Revoke or remove shared copies on each machine separately.
 
 ## Disconnect or recover
 
