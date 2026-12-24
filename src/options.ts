@@ -23,7 +23,7 @@ export function settings(override?: string) {
 		maxExperiments: 10,
 		review: 'risk-based',
 		autoCommit: env === 'personal',
-		autoPush: env === 'personal'
+		autoPush: false
 	}
 	const provenance: Record<string, string> = Object.fromEntries(
 		Object.keys(defaults).map((k) => [k, 'default'])
@@ -82,7 +82,7 @@ export function settings(override?: string) {
 		defaults.autoPush = false
 		provenance.autoCommit = provenance.autoPush = 'ownership restriction'
 	}
-	return { profile: env, project, options: { ...defaults, communication }, provenance }
+	return { profile: env, project, gitAuthorization: 'required', options: { ...defaults, communication }, provenance }
 }
 
 export function communication(...args: string[]) {
@@ -94,11 +94,11 @@ export function communication(...args: string[]) {
 		frequent: 'Give frequent updates as meaningful steps finish. Skip routine command logs.'
 	}
 	return [
-		prefs.verbosity === 'concise' ? 'Keep replies brief.' : 'Give a detailed account of the outcome and evidence.',
+		prefs.verbosity === 'concise' ? 'Keep replies brief. Lead with the outcome and checks. Include a next step only when needed. Keep detailed evidence locally.' : 'Give a detailed account of the outcome and evidence.',
 		progress[prefs.progress],
 		prefs.explanations === 'proactive' ? 'Explain key choices and tradeoffs up front.' : 'Offer deeper explanations on request.',
 		prefs.challengeDecisions ? 'Challenge questionable assumptions with evidence.' : 'Skip optional debate. Flag mistakes and risks.',
-		'Honor explicit detail requests for this task only. Always report failed or skipped checks, material risks and required approvals.'
+		'Honor explicit detail requests for this task only. Always report blockers, failed or skipped checks, material risks and required approvals.'
 	].join(' ')
 }
 

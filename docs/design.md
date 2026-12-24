@@ -18,6 +18,12 @@ Status reflects intended behavior. The [operations guide](operations.md) disting
 14. **Distribution.** Node and TypeScript, guided and unattended setup, isolated managed files, previews, backups, rollback, removal, local operation and semantically versioned approved stable updates. Use native host instruction files and an optional CLI. No dashboard dependency.
 15. **Rollout.** Build sequentially through release hardening. MIT for original work. Use this project as the first managed project. Review the preview before first activation. Do not auto-enable during development. Validate updates and preserve the last working version.
 
+## Optional administration
+
+Keep one repository. Rule rendering and skill discovery belong to the core. Development adds profile preferences, checks and optional knowledge. Task history, reservations and coordination belong to the optional administrative commands. These commands can use the core. A preview or focused skill must work without a ledger, background process, remote account or notebook.
+
+Revisit extraction only when independent users need the administrative tools without SWEKit, when release schedules diverge materially or when different access controls are necessary. Until then, preserve one install and one compatibility contract.
+
 ## Architecture decision 001
 
 Generate a small common instruction set and refer to detailed playbooks on demand. Keep project state in inspectable files. This avoids a daemon, vendor coupling and an always-loaded manual. The tradeoff is that host-triggered behavior requires host integration. A profile helps select instructions but cannot isolate processes or accounts.

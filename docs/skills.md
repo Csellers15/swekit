@@ -2,6 +2,9 @@
 
 # Skill library
 
+Use `swekit skills --grouped` for 16 starting points. For a broken feature start with debug and use fix after reproduction. For a new feature start with plan and use spec for unresolved requirements. For interaction tests start with test and use QA for the user journey. All 29 existing names remain available through `swekit skills` and native discovery.
+
+
 Use ordinary language or read an individual playbook with `swekit skill NAME`. Expand a name to see its inputs, steps, evidence and limits. Hosts use the `swekit-` prefix for installed skills.
 
 ## Getting started
@@ -90,6 +93,8 @@ Start with agreed behavior, risk and affected components.
 1. Map interfaces, dependency order and shared writes.
 2. Split into vertical slices with owners and checks.
 3. Issue focused briefs and define integration order and fallback.
+
+For a new import format, capture a valid file and a rejected file first. Prove one row round-trips before batching. If duplicate handling could overwrite existing records, settle that decision before implementation.
 
 ### Evidence
 
@@ -187,6 +192,8 @@ Start with reproduction steps, expected behavior and observed error.
 1. Reduce to a minimal case and identify the last known good boundary.
 2. Trace inputs and outputs across layers with sanitized observations.
 3. Test one hypothesis at a time and seek a counterexample.
+
+For an empty search result, compare the request, the raw response and the rendered rows for one fixed query. If the response contains rows, isolate the client mapping before changing the database. Once reproduced, use the fix playbook.
 
 ### Evidence
 
@@ -304,6 +311,8 @@ Start with the changed behavior and project test commands.
 2. Use isolated fixtures and exercise real contracts at boundaries.
 3. Run affected suites and expand coverage when shared code changes.
 
+For a retryable save, simulate a timeout after the server commits. Repeat the same request and check both the record count and the message shown to the user. Use QA for the full interaction.
+
 ### Evidence
 
 Report commands, results, flakes and untested environments.
@@ -341,6 +350,8 @@ Start with the expected behavior, target and immutable revision.
 1. Confirm the change is open and compare against its merge base.
 2. Trace each risky path through callers, contracts and tests.
 3. Verify suspected defects with reachable inputs, severity, file location and impact.
+
+For a permissions change, trace one allowed user and one denied user from the entry point to storage. Verify denial leaves no partial write. Report the path and reproducible condition for each finding.
 
 ### Evidence
 

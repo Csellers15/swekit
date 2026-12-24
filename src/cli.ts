@@ -10,13 +10,24 @@ import { ensure, profile, config, version } from './core.ts'
 import { tools } from './tools.ts'
 
 async function main([cmd = 'help', ...args]: string[]) {
-	if (cmd === 'help')
-		return (
-			'SWEKit ' +
-			version +
-			'\npreview|setup|doctor|rollback|remove [codex|claude|gemini|generic] [--dir PATH] [--apply]\nstart [--dry-run|--check]\nknowledge init [PATH] [--apply]\nvalidate | profile | config | ' +
-			Object.keys(tools).join(' | ')
+	if (cmd === 'help') {
+		const basics = [
+			'SWEKit ' + version,
+			'Try     swekit preview codex   | swekit skill debug',
+			'Set up  swekit setup codex     | swekit doctor codex',
+			'Undo    swekit remove codex --apply (unchanged managed instructions only)',
+			'Use     swekit skills --grouped | swekit start --dry-run',
+			'More    swekit help all'
+		]
+		if (args[0] === 'all') basics.push(
+			'Hosts   codex | claude | gemini | generic',
+			'Files   preview|setup|doctor|rollback|remove HOST [--dir PATH] [--apply]',
+			'Launch  start [--dry-run|--check]',
+			'Notes   knowledge init [PATH] [--apply]',
+			'Tools   validate | profile | config | ' + Object.keys(tools).join(' | ')
 		)
+		return basics.join('\n')
+	}
 	if (cmd === 'start') return start(args)
 	if (cmd === 'knowledge') {
 		const usage = 'swekit knowledge init [PATH] [--apply]'

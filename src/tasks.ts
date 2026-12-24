@@ -30,27 +30,37 @@ export const checks = [
 	'risks'
 ]
 const risks = ['low', 'standard', 'high', 'critical']
-export function verify(data: any, revision: string, risk: string) {
+export function verify(data: any, revision: string, risk: string, alwaysReview = false) {
+	ensure(risks.includes(risk), 'Unknown risk')
 	ensure(
 		data?.event === 'DELIVERY' && data.revision === revision && data.risk === risk,
 		'Missing delivery or stale revision/risk'
 	)
-	const required = [...checks]
-	if (risk !== 'low') required.push('independent')
+	const routine = data.format === 'routine'
+	ensure(!routine || risk === 'low' || risk === 'standard', 'Full delivery required')
+	const required = routine ? ['criteria', 'tests', 'risks'] : [...checks]
+	const independent = alwaysReview || risk !== 'low'
+	if (routine && independent) required.push('review')
+	if (independent) required.push('independent')
+	if (routine) ensure(Object.keys(data.checks ?? {}).every((key) => required.includes(key)),
+		'Use full evidence for additional checks')
 	if (['high', 'critical'].includes(risk)) required.push('specialist', 'integration', 'recovery')
 	if (risk === 'critical') required.push('approval')
-	for (const k of required) {
+	for (const k of new Set([...required, ...Object.keys(data.checks ?? {})])) {
 		const entry = data.checks?.[k]
 		const allowSkip =
-			['build', 'lintTypes', 'docs', 'behavior'].includes(k) || (risk === 'low' && k === 'review')
+			['build', 'lintTypes', 'docs', 'behavior'].includes(k) || (!independent && k === 'review')
 		ensure(
 			(entry?.status === 'pass' || (allowSkip && entry?.status === 'na')) &&
 				typeof entry.detail === 'string' &&
-				entry.detail.trim(),
+				/[\p{L}\p{N}]/u.test(entry.detail) &&
+				!/^(?:ok(?:ay)?|pass(?:ed)?|done|tbd|todo|na|none|tested|observed|pending|verified|yes)$/i.test(
+					entry.detail.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '')
+				),
 			'Missing evidence for ' + k
 		)
 	}
-	if (risk !== 'low') ensure(data.reviewed === revision, 'Review is stale')
+	if (independent) ensure(data.reviewed === revision, 'Review is stale')
 	return true
 }
 function repo() {
@@ -119,20 +129,12 @@ export function task(id: string, state: string, note: string, risk = 'standard',
 			ensure(!git('status', '--porcelain'), 'Commit changes before recording completion')
 			const evidence = '.ai/evidence/' + id + '.json'
 			safe(evidence)
-			const data = JSON.parse(read(evidence))
+			const raw = read(evidence)
+			const data = JSON.parse(raw)
 			ensure(data.id === id, 'Wrong delivery ID')
 			const revision = git('rev-parse', 'HEAD')
-			verify(data, revision, item.risk)
-			if (settings().options.review === 'always') {
-				ensure(
-					data.reviewed === revision &&
-						data.checks.review.status === 'pass' &&
-						data.checks.independent?.status === 'pass' &&
-						data.checks.independent.detail?.trim(),
-					'Independent review required by project settings'
-				)
-			}
-			item.delivery = { revision, digest: hash(read(evidence)) }
+			verify(data, revision, item.risk, settings().options.review === 'always')
+			item.delivery = { revision, digest: hash(raw) }
 		}
 		item.state = state
 		item.history.push({

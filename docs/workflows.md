@@ -65,22 +65,37 @@ stateDiagram-v2
 
 Any unfinished task may also move to CANCELLED. Cancellation is final. A blocked task needs a reason and a next action.
 
+## Everyday work and optional coordination
+
+For a small fix, state the expected result, reproduce it, change the smallest relevant part and rerun the affected checks. Report the result and any unresolved risks. A separate planning document or worker assignment is unnecessary for a single edit. The risk of the change determines the checks.
+
+For larger work, agree on the interfaces, dependencies and acceptance criteria for each slice. Use the least costly capable tools. Escalate when evidence shows the need. Avoid duplicate reviews. Preserve the reviewed revision and require a material change before repeating a review. Never present a merged change as open.
+
+For an optimization experiment, agree on a meaningful threshold and a time or attempt limit. Keep inputs and environment stable. Record the hypothesis, observation and decision for each trial. Keep only reproducible gains that justify their complexity and preserve the safeguards.
+
+For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
+
+
+## Report examples
+
+| Situation | Example response |
+| --- | --- |
+| Small fix | Fixed the empty query. All 12 search tests passed. |
+| Build failed | The build failed on a missing type. Browser checks were skipped. |
+| Approval needed | The migration rewrites stored data. Approval is required before applying it. |
+| Architecture | Keep one repository while the tools share a release cycle. Revisit if permissions diverge. |
+| More detail requested | The parser accepted blank input. I added a failing test, normalized whitespace and reran all 12 cases. No storage code changed. |
+
 ## Review and risk
 
 ### Verification policy
 
-| Risk | Minimum evidence |
-| --- | --- |
-| Low, cosmetic or documentation | Relevant deterministic checks |
-| Standard, routine feature or fix | Checks and independent review |
-| High, permissions, payments, data integrity, concurrency or contracts | Checks, independent specialist review, integration tests, failure and recovery analysis |
-| Critical, irreversible or production impact | Explicit approval, tested recovery strategy and comprehensive high-risk verification |
+- Low risk requires relevant deterministic checks.
+- Standard changes require checks and independent review.
+- High risk includes permissions, data integrity, migrations, persistent writes, payments, concurrency and contracts. Require independent specialist review, integration tests and recovery analysis. Test high-impact failures safely.
+- Critical changes (irreversible or production impact) require explicit approval, tested recovery and all high-risk checks.
 
-Review relevant dimensions of correctness, security, architecture, performance, resilience, test quality, accessibility, dependencies and licensing, conventions, regressions and complexity. Verify findings with reachable examples. Resolve in-scope defects, retest and record unrelated findings separately. Never trade required checks for cost. Never describe self-review as independent.
-
-Start with one review per kind. Justify a follow-up with a material logic or target change. Budget extra high-risk rounds explicitly. Do not review a merged change as open. Record the revision actually reviewed. If unavailable, report the gap and leave the item in verification.
-
-Apply all relevant delivery checks. Acceptance criteria met, implementation complete, tests passed, build successful, lint and types clean, required reviews complete, confirmed defects resolved, behavior verified, documentation current, unintended changes excluded, deviations recorded, backlog updated and remaining risks disclosed. Record why a check does not apply.
+Never count self-review as independent. Record reviewed revisions. If required review is unavailable, leave work in verification. Justify repeat reviews with material changes. Budget extra rounds. Never weaken checks.
 
 ```mermaid
 flowchart TD
