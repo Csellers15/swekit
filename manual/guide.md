@@ -84,6 +84,17 @@ stateDiagram-v2
 
 Any unfinished task may also move to CANCELLED. Cancellation is final. A blocked task needs a reason and a next action.
 
+### Everyday work and optional coordination
+
+For a small fix, state the expected result, reproduce it, change the smallest relevant part and rerun the affected checks. Report the result and any unresolved risks. A separate planning document or worker assignment is unnecessary for a single edit. The risk of the change determines the checks.
+
+For larger work, agree on the interfaces, dependencies and acceptance criteria for each slice. Use the least costly capable tools. Escalate when evidence shows the need. Avoid duplicate reviews. Preserve the reviewed revision and require a material change before repeating a review. Never present a merged change as open.
+
+For an optimization experiment, agree on a meaningful threshold and a time or attempt limit. Keep inputs and environment stable. Record the hypothesis, observation and decision for each trial. Keep only reproducible gains that justify their complexity and preserve the safeguards.
+
+For a routine report, give the outcome and verification in a sentence or two. Keep detailed evidence locally when needed. For a handoff, add the objective, revision, decisions and reasons, remaining risks and next action. Make failed or skipped checks, blockers and required approvals visible even in a brief reply.
+
+
 ### Review and risk
 
 {{include rules/quality.md}}

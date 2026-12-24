@@ -18,6 +18,10 @@
 
 GitHub #6 · VERIFICATION · Keep reply style in private profiles and transient task overrides. Preserve verification and approval gates.
 
+## Smaller default instructions
+
+GitHub #26 · VERIFICATION · Codex preview reduced from 1,374 to 544 words. All four adapters must stay within 550 words and 4,500 UTF-8 bytes with LF line endings. Keep optional detail in the workflow guide. This measures text size only. Compare real task outcomes and token use separately under #34. Use a new release version before updating installed rules.
+
 ## Verification follow-up
 
 The release targets Windows and Linux. The independent review covered the release candidate, including personal note isolation, repository ownership and upgrade safety. The published bundle upgraded an enrolled Codex installation. A second sync confirmed the same version and a current notebook. Run the optional macOS verification separately. Keep CI manual.
