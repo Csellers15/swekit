@@ -26,10 +26,11 @@ const env: NodeJS.ProcessEnv = {
 	GEMINI_CLI_NO_RELAUNCH: 'true',
 	NO_COLOR: '1'
 }
+const project = path.join(home, 'project')
 function invoke(exe: string, args: string[], input = '') {
 	return execFileSync(exe, args, {
 		env,
-		cwd: home,
+		cwd: project,
 		encoding: 'utf8',
 		timeout: 30000,
 		windowsHide: true,
@@ -38,6 +39,7 @@ function invoke(exe: string, args: string[], input = '') {
 	})
 }
 try {
+	fs.mkdirSync(project)
 	const expected = skills().map((name) => 'swekit-' + name)
 	for (const host of ['claude', 'gemini']) {
 		invoke(process.execPath, [
@@ -50,6 +52,19 @@ try {
 			'--apply'
 		])
 	}
+	// Exercise the native argument boundary without sending a user prompt.
+	const state = path.join(home, 'state')
+	const roles = path.join(home, 'roles')
+	const role = path.join(roles, 'review.md')
+	const prompt = path.join(state, 'sessions', 'work', 'review.md')
+	fs.mkdirSync(roles)
+	fs.mkdirSync(path.join(state, 'profiles'), { recursive: true })
+	fs.writeFileSync(path.join(state, 'profiles.yaml'), JSON.stringify({ [project]: 'work' }))
+	fs.writeFileSync(path.join(state, 'profiles/work.yaml'), JSON.stringify({ instructions: { roleRoots: [roles] } }))
+	fs.writeFileSync(role, 'Review the synthetic fixture without edits.')
+	invoke(process.execPath, [path.resolve('src/cli.ts'), 'instructions', 'compose', 'claude',
+		'--role', role, '--output', prompt])
+	assert.ok(fs.readFileSync(prompt, 'utf8').includes(fs.readFileSync(role, 'utf8')))
 	const request = { type: 'control_request', request_id: 'probe', request: { subtype: 'initialize' } }
 	const output = invoke(
 		claude,
@@ -61,11 +76,14 @@ try {
 			'stream-json',
 			'--verbose',
 			'--no-session-persistence',
+			'--append-system-prompt-file', prompt,
+			'--settings', JSON.stringify({ permissions: { deny: ['Write', 'Edit', 'Bash'] } }),
 			'--setting-sources',
 			'user'
 		],
 		JSON.stringify(request) + '\n'
 	)
+	fs.unlinkSync(prompt)
 	const reply = output
 		.trim()
 		.split(/\r?\n/)

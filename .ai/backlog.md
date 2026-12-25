@@ -35,7 +35,8 @@ GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All fo
 - SK-11 (#7) and SK-12 (#8) now include regression coverage for reverse worktree links and home-relative imports. Verify real host behavior before release.
 - SK-13 (#9) is in verification. Shared provider planning covers preview, version check and interactive launch. Test with approved native installations before claiming host compatibility. Keep native configuration inheritance (#10) opt-in in a separate change.
 
-- #10–18 · VERIFYING · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
+- #15 · Verified worker input, resizing, Ctrl+C, exit status and prompt cleanup on Windows ConPTY and Linux tmux. macOS remains under #38.
+- #8, #10, #14, #18, #35 · VERIFYING · CLI discovery and synthetic checks passed. Live role behavior, account selection, hooks, policy enforcement and private remote verification require approved sessions.
 
 ## Private knowledge
 
@@ -44,11 +45,11 @@ GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All fo
 
 ## Local integration evidence
 
-Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Linux additionally runs a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy, account and terminal checks open. Roll back to the previous CLI before removing optional private settings.
+Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Both platforms ran a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy and account checks open. Roll back to the previous CLI before removing optional private settings.
 
 ## Worktrees and recall
 
-- #29 · VERIFYING · Restrict knowledge to verified same-profile worktrees with an independent source. Strict notebook and provider path rules remain.
+- #29 · Verified same-profile worktrees with independent notebooks, linked handoffs, offline sync, submodule denial and cross-profile refusal. Strict notebook and provider path rules remain.
 - #32 · VERIFYING · Opt-in topic recall, repeat observations, local approval and manual transfer. Verify actual host adoption separately. No passive conversation recording or automatic publication.
 
 ## Verification follow-up

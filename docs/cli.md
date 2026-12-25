@@ -66,10 +66,10 @@ launch:
 | --- | --- | --- | --- |
 | Coordinator and worker identity, directories, model and role arguments | Synthetic | Synthetic | Pending |
 | Reviewer deny rules and QA denial cases | Synthetic | Synthetic | Pending |
-| Coordinator, reporting tool, reviewer arguments and QA failure code | Pending | Local mock processes | Pending |
+| Coordinator, reporting tool, reviewer arguments and QA failure code | Local mock processes | Local mock processes | Pending |
 | Process exit and prompt cleanup | Local process | Local process including signal exit | Pending |
 | Live accounts, hooks, settings precedence, worker messaging and completion reporting | Pending | Pending | Pending |
-| Terminal resize, interactive interrupts and multiplexers | Pending | Pending | Pending |
+| Input, resize, Ctrl+C, status 130 and prompt cleanup | ConPTY mock worker | tmux 3.3a mock worker | Pending |
 
 Before adoption, have a coordinator launch an identified worker, confirm a message arrives, verify a reviewer cannot write, and have QA report an intentional failure and its exact exit code. Check native policy, hooks, account and terminal behavior in a disposable approved session. Windows termination can be abrupt. No guarantee is made about detached grandchildren. Compare the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference), [settings precedence](https://code.claude.com/docs/en/settings) and [Codex CLI reference](https://developers.openai.com/codex/cli/reference/) against the installed builds.
 

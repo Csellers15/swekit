@@ -80,6 +80,15 @@ test('separate profile notebooks, read-only sources and offline knowledge workfl
 		fs.writeFileSync(metadata, stringify({ ownership: target, type: 'cli', maturity: 'personal', visibility: 'private' }))
 		assert.throws(() => notebook())
 		fs.unlinkSync(metadata)
+		// A real submodule also uses a .git file, but is not a registered worktree.
+		git(name + '/app', '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q',
+			p(target + '/app'), 'dependency')
+		process.chdir(p(name + '/app/dependency'))
+		assert.ok(fs.statSync('.git').isFile())
+		assert.throws(() => notebook(), /Git context|unambiguous/)
+		assert.throws(() => notebook('sync'), /Git context|unambiguous/)
+		assert.throws(() => lookup('example'))
+		assert.throws(() => records(['lesson', 'list']))
 		const crossed = target + '/crossed'
 		git(name + '/app', 'worktree', 'add', '-q', '--detach', p(crossed))
 		process.chdir(p(crossed))
