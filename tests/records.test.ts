@@ -33,9 +33,10 @@ test('approved handoff travels between clones and lessons stay private and rever
 			p('notes' + machine) + '\nhttps://github.com/example/notes.git\n')
 	}
 	connect()
+	let linked = false
 	function run(args: string, input?: object | string, denied = false) {
 		const result = spawnSync(process.execPath, [cli, 'knowledge', ...args.split(' ')], {
-			cwd: p('project' + machine), env: { ...process.env, SWEKIT_HOME: p('home' + machine) },
+			cwd: p(linked ? 'linked' : 'project' + machine), env: { ...process.env, SWEKIT_HOME: p('home' + machine) },
 			encoding: 'utf8', input: typeof input === 'string' ? input : input ? JSON.stringify(input) : ''
 		})
 		assert.equal(result.status, denied ? 1 : 0, result.stderr)
@@ -65,6 +66,18 @@ test('approved handoff travels between clones and lessons stay private and rever
 	run('handoff restore parser wrong', undefined, true)
 	const restore = 'handoff restore parser ' + digest
 	assert.equal(run(restore).record.next, draft.next)
+	git('project2', 'worktree', 'add', '-q', '-b', 'linked', p('linked'))
+	linked = true
+	const bindings = p('home2/profiles.yaml')
+	for (const profile of ['work', 'personal']) {
+		fs.writeFileSync(bindings, stringify({
+			[p('project2')]: 'personal', [p('notes2')]: 'personal', [p('linked')]: profile
+		}))
+		if (profile === 'work') run(restore, undefined, true)
+		else assert.deepEqual(run(restore).drift, ['branch'])
+	}
+	linked = false
+	connect()
 	git('project2', 'checkout', '-qb', 'changed')
 	git('project2', 'commit', '--allow-empty', '-qm', 'different')
 	assert.deepEqual(run(restore).drift, ['branch', 'revision'])

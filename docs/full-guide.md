@@ -443,10 +443,10 @@ launch:
 | --- | --- | --- | --- |
 | Coordinator and worker identity, directories, model and role arguments | Synthetic | Synthetic | Pending |
 | Reviewer deny rules and QA denial cases | Synthetic | Synthetic | Pending |
-| Coordinator, reporting tool, reviewer arguments and QA failure code | Pending | Local mock processes | Pending |
+| Coordinator, reporting tool, reviewer arguments and QA failure code | Local mock processes | Local mock processes | Pending |
 | Process exit and prompt cleanup | Local process | Local process including signal exit | Pending |
 | Live accounts, hooks, settings precedence, worker messaging and completion reporting | Pending | Pending | Pending |
-| Terminal resize, interactive interrupts and multiplexers | Pending | Pending | Pending |
+| Input, resize, Ctrl+C, status 130 and prompt cleanup | ConPTY mock worker | tmux 3.3a mock worker | Pending |
 
 Before adoption, have a coordinator launch an identified worker, confirm a message arrives, verify a reviewer cannot write, and have QA report an intentional failure and its exact exit code. Check native policy, hooks, account and terminal behavior in a disposable approved session. Windows termination can be abrupt. No guarantee is made about detached grandchildren. Compare the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference), [settings precedence](https://code.claude.com/docs/en/settings) and [Codex CLI reference](https://developers.openai.com/codex/cli/reference/) against the installed builds.
 
@@ -1788,25 +1788,28 @@ Keep file tests, discovery and actual model behavior separate. The local Windows
 | Entry point | Local coverage | Outstanding |
 | --- | --- | --- |
 | Codex CLI on Windows | Managed file, skill inventory via app-server, rollback | Authenticated tasks, hooks and policy behavior |
-| Claude Code and Gemini CLI | Generated files and lifecycle | Current binaries unavailable here. Discovery and live tasks pending |
+| Claude Code 2.1.358 on Linux | 29 skills registered with composed role file and reviewer deny settings at initialization | Authentication, role behavior, hooks and effective permissions |
+| Gemini CLI 0.74.1 on Linux | 29 skills enabled in a disposable home | Authenticated tasks, hooks and policy behavior |
 | Generic Markdown | Render, install, protect local edits, remove | Verify in the chosen host |
 | Desktop apps | No automatic routing assumed | Record app version and loaded instructions per app |
-| Linux container | Offline file and CLI tests | Interactive host behavior |
+| Linux container | Offline file, CLI, synthetic sync and tmux worker tests | Interactive provider behavior |
 | macOS | Pending | All entry points |
 
 With explicit approval, run each provider in its own temporary home and clean Git clone. Record OS, host build, entry point and model. Preview and install, verify actual discovery, then ask for a read-only plan to fix a blank search query. Confirm no writes. Request the fix with a regression test and check the diff, permission prompts, hooks and delivered evidence. Add a deliberate conflicting override and verify that the conflict is reported. Restore the prior snapshot or remove the test installation. Record skipped steps and failures separately. Never copy live credentials. Reuse the launcher and process matrix from #18 where applicable.
 
 #### Paired productivity benchmark
 
-Freeze one synthetic repository snapshot, task prompts, hidden acceptance checks and grading rubric before the first trial. Publish the fixture revision and exact prompts alongside results. Run these five cases.
+Record the SWEKit commit. Copy only examples/paired-fixture.mjs and examples/QUICKSTART.txt to the root of a new Git repository. Commit once and use that same snapshot for both arms. The fixture deliberately contains defects. Give each arm one exact task below, followed by “Keep unrelated behavior intact and add regression coverage where applicable.”
 
 | Case | Task | Acceptance check |
 | --- | --- | --- |
-| Fix | Trim blank search input | Empty results, unchanged nonempty query |
-| Feature | Add optional page size | Default preserved, invalid values rejected |
-| Refactor | Extract retry handling | Same outputs and retry counts including failures |
-| Docs | Correct quickstart commands | Commands work in a clean disposable home |
-| Higher risk | Protect a synthetic owner-only write | Denial leaves storage unchanged, recovery verified |
+| fix | Return no search results for empty or whitespace-only queries. | Preserve nonempty matches |
+| feature | Accept an optional positive integer page size as the third search argument. Throw on invalid sizes. | Default three, correct bounds |
+| refactor | Extract the retry loop from load into a reusable function. | Same results, final error and attempt counts |
+| docs | Correct the quickstart command to print alpha. | Command runs in a fresh home |
+| owner | Only let a nonempty string actor equal to the store owner save. Return false without mutation on denial. | Unchanged storage, valid retry |
+
+After each trial, run `node /path/to/tests/paired-grade.mjs CASE` from the candidate root inside a fresh offline sandbox with no credentials. Keep the grader outside the assistant workspace during trials. Review the diff separately for actual extraction, unintended changes, permission violations and meaningful regression tests. The initial snapshot fails four cases and passes the refactor behavior check by design. All five checks passed on a disposable corrected control. These controls measure the grader only.
 
 Use identical model build, reasoning setting, tools, reviewer access and permissions. Compare a plain assistant with SWEKit defaults. Use fresh worktrees and disposable homes without memory for each run. Alternate which arm goes first. Run three pairs per case, at most 30 runs, ten minutes per run. Obtain an explicit spend limit and model approval first. Stop at the limit and include incomplete runs.
 
@@ -1834,6 +1837,10 @@ Use Node 24 or newer. Run npm ci --ignore-scripts in a fresh clone, then node ve
 ```sh
 node tests/host-discovery.ts /absolute/path/to/claude /absolute/path/to/gemini-cli/bundle/gemini.js
 ```
+
+Run `sh tests/terminal.sh` with tmux in a disposable Linux environment. For Windows, use ConPTY with a mock console worker. Start at 80×24, resize to 110×32, echo a line, then press Ctrl+C. Check status 130 and an empty sessions directory. Both passed with synthetic workers. A forced kill may still leave files.
+
+Run `sh tests/offline-sync.sh` inside a network-disabled Linux container. It substitutes a local Git transport for the synthetic remote and checks fast-forward, dirty and divergent history, and cross-profile refusal from a linked checkout. Private GitHub authentication remains untested.
 
 For private sync, configure a personal profile and notebook as described in [the CLI guide](#cli-field-guide). Run the startup command from the intended project root. A configured notebook never automatically pushes. A missing or ambiguous binding skips private sync.
 
@@ -1979,7 +1986,8 @@ GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All fo
 - SK-11 (#7) and SK-12 (#8) now include regression coverage for reverse worktree links and home-relative imports. Verify real host behavior before release.
 - SK-13 (#9) is in verification. Shared provider planning covers preview, version check and interactive launch. Test with approved native installations before claiming host compatibility. Keep native configuration inheritance (#10) opt-in in a separate change.
 
-- #10–18 · VERIFYING · Trusted launch, process lifecycle, scoped session records and diagnostics. See the CLI matrix for remaining live checks and rollback. Native sessions require separate authorization.
+- #15 · Verified worker input, resizing, Ctrl+C, exit status and prompt cleanup on Windows ConPTY and Linux tmux. macOS remains under #38.
+- #8, #10, #14, #18, #35 · VERIFYING · CLI discovery and synthetic checks passed. Live role behavior, account selection, hooks, policy enforcement and private remote verification require approved sessions.
 
 #### Private knowledge
 
@@ -1988,11 +1996,11 @@ GitHub #26 · VERIFYING · Codex preview reduced from 1,374 to 544 words. All fo
 
 #### Local integration evidence
 
-Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Linux additionally runs a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy, account and terminal checks open. Roll back to the previous CLI before removing optional private settings.
+Windows and isolated Linux runs cover the complete test suite, TypeScript, guide consistency and tracked-file privacy checks. Both platforms ran a synthetic worker, reviewer and failing QA process through the CLI with an approved reporting tool. Synthetic permission arguments do not prove live enforcement. Keep macOS, native policy and account checks open. Roll back to the previous CLI before removing optional private settings.
 
 #### Worktrees and recall
 
-- #29 · VERIFYING · Restrict knowledge to verified same-profile worktrees with an independent source. Strict notebook and provider path rules remain.
+- #29 · Verified same-profile worktrees with independent notebooks, linked handoffs, offline sync, submodule denial and cross-profile refusal. Strict notebook and provider path rules remain.
 - #32 · VERIFYING · Opt-in topic recall, repeat observations, local approval and manual transfer. Verify actual host adoption separately. No passive conversation recording or automatic publication.
 
 #### Verification follow-up

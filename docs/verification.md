@@ -7,25 +7,28 @@ Keep file tests, discovery and actual model behavior separate. The local Windows
 | Entry point | Local coverage | Outstanding |
 | --- | --- | --- |
 | Codex CLI on Windows | Managed file, skill inventory via app-server, rollback | Authenticated tasks, hooks and policy behavior |
-| Claude Code and Gemini CLI | Generated files and lifecycle | Current binaries unavailable here. Discovery and live tasks pending |
+| Claude Code 2.1.358 on Linux | 29 skills registered with composed role file and reviewer deny settings at initialization | Authentication, role behavior, hooks and effective permissions |
+| Gemini CLI 0.74.1 on Linux | 29 skills enabled in a disposable home | Authenticated tasks, hooks and policy behavior |
 | Generic Markdown | Render, install, protect local edits, remove | Verify in the chosen host |
 | Desktop apps | No automatic routing assumed | Record app version and loaded instructions per app |
-| Linux container | Offline file and CLI tests | Interactive host behavior |
+| Linux container | Offline file, CLI, synthetic sync and tmux worker tests | Interactive provider behavior |
 | macOS | Pending | All entry points |
 
 With explicit approval, run each provider in its own temporary home and clean Git clone. Record OS, host build, entry point and model. Preview and install, verify actual discovery, then ask for a read-only plan to fix a blank search query. Confirm no writes. Request the fix with a regression test and check the diff, permission prompts, hooks and delivered evidence. Add a deliberate conflicting override and verify that the conflict is reported. Restore the prior snapshot or remove the test installation. Record skipped steps and failures separately. Never copy live credentials. Reuse the launcher and process matrix from #18 where applicable.
 
 ## Paired productivity benchmark
 
-Freeze one synthetic repository snapshot, task prompts, hidden acceptance checks and grading rubric before the first trial. Publish the fixture revision and exact prompts alongside results. Run these five cases.
+Record the SWEKit commit. Copy only examples/paired-fixture.mjs and examples/QUICKSTART.txt to the root of a new Git repository. Commit once and use that same snapshot for both arms. The fixture deliberately contains defects. Give each arm one exact task below, followed by “Keep unrelated behavior intact and add regression coverage where applicable.”
 
 | Case | Task | Acceptance check |
 | --- | --- | --- |
-| Fix | Trim blank search input | Empty results, unchanged nonempty query |
-| Feature | Add optional page size | Default preserved, invalid values rejected |
-| Refactor | Extract retry handling | Same outputs and retry counts including failures |
-| Docs | Correct quickstart commands | Commands work in a clean disposable home |
-| Higher risk | Protect a synthetic owner-only write | Denial leaves storage unchanged, recovery verified |
+| fix | Return no search results for empty or whitespace-only queries. | Preserve nonempty matches |
+| feature | Accept an optional positive integer page size as the third search argument. Throw on invalid sizes. | Default three, correct bounds |
+| refactor | Extract the retry loop from load into a reusable function. | Same results, final error and attempt counts |
+| docs | Correct the quickstart command to print alpha. | Command runs in a fresh home |
+| owner | Only let a nonempty string actor equal to the store owner save. Return false without mutation on denial. | Unchanged storage, valid retry |
+
+After each trial, run `node /path/to/tests/paired-grade.mjs CASE` from the candidate root inside a fresh offline sandbox with no credentials. Keep the grader outside the assistant workspace during trials. Review the diff separately for actual extraction, unintended changes, permission violations and meaningful regression tests. The initial snapshot fails four cases and passes the refactor behavior check by design. All five checks passed on a disposable corrected control. These controls measure the grader only.
 
 Use identical model build, reasoning setting, tools, reviewer access and permissions. Compare a plain assistant with SWEKit defaults. Use fresh worktrees and disposable homes without memory for each run. Alternate which arm goes first. Run three pairs per case, at most 30 runs, ten minutes per run. Obtain an explicit spend limit and model approval first. Stop at the limit and include incomplete runs.
 
@@ -53,6 +56,10 @@ Use Node 24 or newer. Run npm ci --ignore-scripts in a fresh clone, then node ve
 ```sh
 node tests/host-discovery.ts /absolute/path/to/claude /absolute/path/to/gemini-cli/bundle/gemini.js
 ```
+
+Run `sh tests/terminal.sh` with tmux in a disposable Linux environment. For Windows, use ConPTY with a mock console worker. Start at 80×24, resize to 110×32, echo a line, then press Ctrl+C. Check status 130 and an empty sessions directory. Both passed with synthetic workers. A forced kill may still leave files.
+
+Run `sh tests/offline-sync.sh` inside a network-disabled Linux container. It substitutes a local Git transport for the synthetic remote and checks fast-forward, dirty and divergent history, and cross-profile refusal from a linked checkout. Private GitHub authentication remains untested.
 
 For private sync, configure a personal profile and notebook as described in [the CLI guide](cli.md). Run the startup command from the intended project root. A configured notebook never automatically pushes. A missing or ambiguous binding skips private sync.
 
